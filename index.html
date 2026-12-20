@@ -338,7 +338,7 @@ header .w{display:flex;align-items:center;justify-content:space-between;height:6
 </div></section>
 
 <style>
-footer{background:var(--g);padding:36px 0 120px;font-size:13px;color:var(--mute);line-height:1.7}
+footer{background:var(--g);padding:36px 0 calc(28px + env(safe-area-inset-bottom));font-size:13px;color:var(--mute);line-height:1.7}
 .warn{color:var(--sub);font-weight:600;margin-bottom:16px}
 .warn b{color:var(--red);font-weight:700}
 .warnT{color:var(--sub);margin:-8px 0 16px;font-size:13px}
@@ -346,8 +346,9 @@ footer{background:var(--g);padding:36px 0 120px;font-size:13px;color:var(--mute)
 .legal{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0}
 .legal dt{white-space:nowrap}
 .legal dd{margin:0;color:var(--sub)}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
-.bar a{display:flex;align-items:center;justify-content:center;max-width:592px;margin:0 auto;min-height:56px;border-radius:16px;background:var(--blue);color:#fff;font-weight:700;font-size:17px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -1px 0 var(--line),0 -8px 16px -12px rgba(0,0,0,.25);transition:transform .25s ease}
+.bar.off{transform:translateY(110%)}
+.bar a{display:flex;align-items:center;justify-content:center;max-width:592px;margin:0 auto;min-height:52px;border-radius:16px;background:var(--blue);color:#fff;font-weight:700;font-size:17px}
 </style>
 <footer><div class="w">
   <p class="warn"><b>과도한 빚, 고통의 시작입니다.</b><br>대출 시 귀하의 신용등급 또는 개인신용평점이 하락할 수 있습니다.<br>중개수수료를 요구하거나 받는 것은 불법입니다.</p>
@@ -368,6 +369,15 @@ footer{background:var(--g);padding:36px 0 120px;font-size:13px;color:var(--mute)
   <p style="margin-top:14px">등록 대부업체 여부는 금융감독원 '파인'에서 확인할 수 있어요.</p>
 </div></footer>
 <div class="bar"><a href="tel:0632555432" id="barCall" data-t="bar">전화 상담 063-255-5432</a></div>
+<script>
+(function(){try{var bar=document.querySelector('.bar');if(!bar)return;var seen=new Set(),typing=false;
+function upd(){bar.classList.toggle('off',typing||seen.size>0)}
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)seen.add(e.target);else seen.delete(e.target)});upd()},{threshold:0});
+document.querySelectorAll('#giftCall,footer').forEach(function(el){io.observe(el)})}
+document.addEventListener('focusin',function(e){if(e.target.matches('input,select,textarea')){typing=true;upd()}});
+document.addEventListener('focusout',function(){typing=false;setTimeout(upd,50)});}catch(e){}})();
+</script>
+
 
 <script>
 {
