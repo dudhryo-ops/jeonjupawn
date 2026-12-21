@@ -25,14 +25,26 @@ alter table public.docs replica identity full;
 alter table public.members add column if not exists stopped boolean not null default false;
 
 -- 3) 권한 확인 함수
+-- 2단계 인증(휴대폰 인증 앱 6자리 번호)까지 마친 로그인만 인정
+create or replace function public.mfa_ok() returns boolean
+language sql stable as $$
+  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+$$;
 create or replace function public.is_member() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.members where user_id = auth.uid() and active)
+  select public.mfa_ok() and exists (select 1 from public.members where user_id = auth.uid() and active)
 $$;
 create or replace function public.is_owner() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.members where user_id = auth.uid() and active and role = 'owner')
+  select public.mfa_ok() and exists (select 1 from public.members where user_id = auth.uid() and active and role = 'owner')
 $$;
+-- 관리자가 직원의 2단계 인증을 초기화 (휴대폰 분실·교체 때). 그 직원은 다음 로그인 때 새로 등록
+create or replace function public.reset_mfa(target uuid) returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if not public.is_owner() then raise exception '관리자만 할 수 있습니다'; end if;
+  delete from auth.mfa_factors where user_id = target;
+end $$;
 
 -- 4) 가입하면 자동으로 목록에 추가. 맨 처음 가입한 사람이 관리자, 그 뒤는 승인 대기 직원
 create or replace function public.handle_new_user() returns trigger
@@ -113,7 +125,7 @@ create policy d_delete on public.docs for delete to authenticated
 revoke all on public.docs, public.members from anon;
 grant select, insert, update, delete on public.docs to authenticated;
 grant select, update, delete on public.members to authenticated;
-grant execute on function public.is_member(), public.is_owner() to authenticated;
+grant execute on function public.is_member(), public.is_owner(), public.mfa_ok(), public.reset_mfa(uuid) to authenticated;
 
 -- 8) 실시간 반영
 do $$ begin
@@ -150,5 +162,5 @@ grant select on public.docs_history to authenticated;
 revoke all on sequence public.docs_history_hid_seq from anon, authenticated;
 
 -- 10) 함수는 로그인한 사람만 부를 수 있게
-revoke execute on function public.is_member(), public.is_owner() from anon, public;
+revoke execute on function public.is_member(), public.is_owner(), public.mfa_ok(), public.reset_mfa(uuid) from anon, public;
 revoke execute on function public.handle_new_user(), public.docs_touch(), public.members_guard(), public.docs_log() from anon, authenticated, public;

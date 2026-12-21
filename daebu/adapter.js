@@ -29,6 +29,8 @@
 #sbGate button.sub{background:transparent;color:#3182f6;font-weight:600;margin-top:8px;padding:10px}
 #sbGate button:disabled{opacity:.5}
 #sbGate .msg{min-height:22px;margin-top:12px;font-size:14px;color:#f04452;line-height:1.5}#sbGate .msg.ok{color:#1b9c55}
+#sbGate .qr{display:block;width:200px;height:200px;margin:8px auto;background:#fff;padding:8px;border-radius:12px}#sbGate .key{font:600 15px ui-monospace,monospace;letter-spacing:.08em;word-break:break-all;background:var(--soft,#f2f4f6);padding:10px 12px;border-radius:10px;margin-top:6px;user-select:all}
+#sbGate ol{margin:0 0 6px;padding-left:20px;font-size:15px;line-height:1.6}#sbGate input.code{font-size:26px;letter-spacing:.3em;text-align:center}
 #sbNote{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482000;background:#191f28;color:#fff;border-radius:999px;padding:10px 16px;font:600 14px Pretendard Variable,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.2);max-width:92vw}
 .memL{list-style:none;padding:0;margin:8px 0 0}.memL li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line,#e5e8eb)}
 .memL .nm{font-weight:700}.memL .em{color:var(--mute,#6b7684);font-size:13px;flex-basis:100%}.memL .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft,#f2f4f6)}
@@ -40,7 +42,7 @@
     let g = document.getElementById('sbGate');
     if (!g) { g = document.createElement('div'); g.id = 'sbGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); (document.body || document.documentElement).append(g) }
     g.innerHTML = `<div class="box">${html}</div>`;
-    const f = g.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
+    const f = g.querySelector('input'); if (f) setTimeout(() => { if (!g.contains(document.activeElement) || document.activeElement === g) f.focus() }, 30);
     return g;
   }
   function closeGate() { document.getElementById('sbGate')?.remove() }
@@ -55,6 +57,8 @@
     if (/email.*not.*confirm/i.test(m + c)) return '가입 확인 메일의 링크를 먼저 눌러 주세요.';
     if (/rate.?limit|too many|429/i.test(m + c)) return '잠시 뒤에 다시 해 주세요.';
     if (/invalid.*email|email_address_invalid/i.test(m + c)) return '이메일 주소를 다시 확인해 주세요.';
+    if (/mfa_verification_failed|Invalid TOTP|invalid.*code/i.test(m + c)) return '인증 번호가 맞지 않아요. 인증 앱의 지금 번호를 넣어 주세요.';
+    if (/challenge.*expired|mfa_challenge_expired/i.test(m + c)) return '시간이 지났어요. 새 번호로 다시 넣어 주세요.';
     if (/fetch|network|Failed to fetch|Load failed/i.test(m)) return '인터넷 연결을 확인해 주세요.';
     return '문제가 생겼어요: ' + m;
   }
@@ -320,7 +324,7 @@
       let acts = '';
       if (own && !me) {
         acts = m.active
-          ? `<button data-m="role" data-u="${m.user_id}">${m.role === 'owner' ? '직원으로' : '관리자로'}</button><button data-m="stop" data-u="${m.user_id}">사용 중지</button>`
+          ? `<button data-m="role" data-u="${m.user_id}">${m.role === 'owner' ? '직원으로' : '관리자로'}</button><button data-m="mfa" data-u="${m.user_id}">2단계 인증 초기화</button><button data-m="stop" data-u="${m.user_id}">사용 중지</button>`
           : m.stopped ? `<button data-m="ok" data-u="${m.user_id}">다시 사용</button><button data-m="del" data-u="${m.user_id}">목록에서 지우기</button>`
           : `<button class="pri" data-m="ok" data-u="${m.user_id}">승인</button><button data-m="del" data-u="${m.user_id}">거절</button>`;
       }
@@ -330,7 +334,7 @@
       <ul class="memL">${(own ? list : list.filter(m => m.active)).map(row).join('')}</ul>
       ${own ? '<p class="note">직원은 이 장부 주소를 열고 <b>처음 쓰시나요? 가입하기</b>로 가입합니다. 가입하면 여기에 "승인 대기"로 나타나고, 승인해야 장부를 볼 수 있어요. 그만둔 직원은 <b>사용 중지</b>를 누르면 바로 막힙니다.</p>' : ''}
       <div class="bar" style="margin-top:10px">${own ? '<button id="memHist">수정·삭제 기록</button>' : ''}<button id="memPw">내 비밀번호 바꾸기</button><button id="memOut">이 기기에서 로그아웃</button></div><p class="note" id="memMsg"></p><div id="memHistBox"></div>
-      <p class="note">${LOCK_MIN}분 동안 쓰지 않으면 화면이 잠기고, 비밀번호를 넣어야 다시 열립니다.</p>`;
+      <p class="note">로그인할 때 비밀번호와 휴대폰 인증 앱의 6자리 번호를 함께 넣습니다. ${LOCK_MIN}분 동안 쓰지 않으면 화면이 잠기고, 6자리 번호를 넣어야 다시 열립니다.</p>`;
     box.querySelector('#memHist')?.addEventListener('click', () => showHistory(box.querySelector('#memHistBox')));
     box.querySelector('#memOut').onclick = () => { if (confirmLike('이 기기에서 로그아웃할까요?')) signOut() };
     box.querySelector('#memPw').onclick = showNewPassword;
@@ -345,6 +349,13 @@
     if (kind === 'ok') patch = { active: true, stopped: false };
     if (kind === 'stop') { if (!confirmLike(`${m.name}님의 사용을 중지할까요? 바로 장부를 볼 수 없게 됩니다.`)) return; patch = { active: false, stopped: true } }
     if (kind === 'role') { const to = m.role === 'owner' ? 'staff' : 'owner'; if (to === 'owner' && !confirmLike(`${m.name}님을 관리자로 바꿀까요? 관리자는 삭제·회사 정보·직원 승인까지 할 수 있어요.`)) return; patch = { role: to } }
+    if (kind === 'mfa') {
+      if (!confirmLike(`${m.name}님의 2단계 인증을 초기화할까요? 휴대폰을 잃어버렸거나 바꿨을 때만 하세요. 다음 로그인 때 새로 등록합니다.`)) return;
+      btn.disabled = true;
+      const { error } = await sb.rpc('reset_mfa', { target: uid });
+      say(error ? '초기화하지 못했어요: ' + error.message : `${m.name}님의 2단계 인증을 초기화했어요. 다음 로그인 때 새로 등록합니다.`);
+      btn.disabled = false; return;
+    }
     btn.disabled = true;
     try {
       if (kind === 'del') {
@@ -376,28 +387,19 @@
 
   /* ---------- 자리 비움 잠금 ---------- */
   const LOCK_MIN = Math.max(5, +(CFG.lockMinutes || 30));
-  let lastAct = Date.now(), locked = false, lockFails = 0;
+  let lastAct = Date.now(), locked = false;
   for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { if (!locked) lastAct = Date.now() }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle() });
   function checkIdle() { if (started && !locked && Date.now() - lastAct > LOCK_MIN * 60000) lock() }
   setInterval(checkIdle, 20000);
-  function lock() {
-    locked = true; lockFails = 0;
+  const LS_LAST = 'daebu-last';
+  const lastSaved = () => { try { return +localStorage.getItem(LS_LAST) || 0 } catch (e) { return 0 } };
+  let lastW = 0; function touchLast() { if (Date.now() - lastW < 15000) return; lastW = Date.now(); try { localStorage.setItem(LS_LAST, String(lastAct)) } catch (e) {} }
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (started && !locked) touchLast() }, { capture: true, passive: true });
+  async function lock() {
+    if (locked) return; locked = true;
     try { for (const d of document.querySelectorAll('dialog[open]')) d.close() } catch (e) {}
-    const g = gate(`<h1>잠겨 있어요</h1><p><b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${LOCK_MIN}분 동안 쓰지 않아 잠갔어요. 비밀번호를 넣으면 이어서 씁니다.</p>
-      <label>비밀번호<input id="sgP" type="password" autocomplete="current-password"></label>
-      <button id="sgGo">열기</button><button class="sub" id="sgOut">다른 사람으로 로그인</button><div class="msg" id="sgM"></div>`);
-    const M = g.querySelector('#sgM'), go = g.querySelector('#sgGo');
-    const un = async () => {
-      go.disabled = true; M.className = 'msg'; M.textContent = '';
-      const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: g.querySelector('#sgP').value });
-      if (!error) { locked = false; lastAct = Date.now(); closeGate(); return }
-      lockFails++; go.disabled = false; g.querySelector('#sgP').value = '';
-      if (lockFails >= 5) { signOut(); return }
-      M.textContent = koErr(error) + ` (${5 - lockFails}번 더 틀리면 로그아웃)`;
-    };
-    go.onclick = un; g.querySelector('#sgP').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) un() });
-    g.querySelector('#sgOut').onclick = signOut;
+    try { const { ok } = await verifiedFactor(); if (!ok) { signOut(); return } await showMfaCode(ok, 'lock') } catch (e) { signOut() }
   }
 
   /* ---------- 변경 기록 (관리자) ---------- */
@@ -424,24 +426,100 @@
     });
   }
 
+  /* ---------- 2단계 인증 ---------- */
+  async function verifiedFactor() {
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) throw error;
+    return { ok: (data.totp || [])[0] || null, all: data.all || [] };
+  }
+  function codeInput(g, onDone) {
+    const inp = g.querySelector('#sgC'), go = g.querySelector('#sgGo');
+    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) go.click() });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go.click() });
+    go.onclick = async () => {
+      const M = g.querySelector('#sgM'); M.className = 'msg'; M.textContent = '';
+      if (!/^\d{6}$/.test(inp.value)) { M.textContent = '6자리 번호를 넣어 주세요.'; return }
+      go.disabled = true;
+      try { await onDone(inp.value) } catch (e) { M.textContent = koErr(e); inp.value = ''; inp.focus() } finally { go.disabled = false }
+    };
+  }
+  function qrSrc(q) {
+    q = String(q || '');
+    const m = /^data:image\/svg\+xml;(?:utf-8|charset=utf-8),([\s\S]*)$/i.exec(q);
+    if (m) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(m[1]);
+    if (/^\s*<svg/i.test(q)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q);
+    return q;
+  }
+  async function showMfaEnroll() {
+    const { all } = await verifiedFactor();
+    for (const f of all) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: '대부장부 ' + new Date().toISOString().slice(0, 16), issuer: '대부장부' });
+    if (error) throw error;
+    const g = gate(`<h1>2단계 인증 등록</h1><p>비밀번호가 새어 나가도 내 휴대폰이 없으면 아무도 못 들어오게 합니다. 처음 한 번만 하면 돼요.</p>
+      <ol><li>휴대폰에 <b>Google Authenticator</b>(또는 Microsoft Authenticator) 앱을 설치합니다.</li>
+      <li>앱에서 <b>+</b> → <b>QR 코드 스캔</b>으로 아래 그림을 찍습니다.<br>이 휴대폰으로 보고 있다면 <b>설정 키 입력</b>을 골라 아래 키를 넣으세요.</li>
+      <li>앱에 나온 <b>6자리 번호</b>를 넣습니다.</li></ol>
+      <img class="qr" alt="QR 코드" src="${esc(qrSrc(data.totp.qr_code))}">
+      <a class="sub" href="${esc(data.totp.uri)}" style="display:block;text-align:center;color:#3182f6;font-weight:600;margin:4px 0 8px">이 휴대폰의 인증 앱에서 바로 열기</a>
+      <label>설정 키 (종이에 적어 금고에 보관하면 휴대폰을 잃어도 복구할 수 있어요)<div class="key">${esc(String(data.totp.secret).replace(/(.{4})/g, '$1 ').trim())}</div></label>
+      <label>인증 앱의 6자리 번호<input id="sgC" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <button id="sgGo">등록 완료</button><button class="sub" id="sgOut">로그아웃</button><div class="msg" id="sgM"></div>`);
+    g.querySelector('#sgOut').onclick = signOut;
+    codeInput(g, async code => {
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code });
+      if (error) throw error;
+      inFlight = false; afterSignIn();
+    });
+  }
+  async function showMfaCode(factor, why) {
+    const g = gate(`<h1>${why === 'lock' ? '잠겨 있어요' : '인증 번호'}</h1><p>${why === 'lock' ? `<b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${LOCK_MIN}분 동안 쓰지 않아 잠갔어요. ` : ''}휴대폰 인증 앱(Google Authenticator 등)에 나온 <b>대부장부 6자리 번호</b>를 넣어 주세요.</p>
+      <label>6자리 번호<input id="sgC" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <button id="sgGo">${why === 'lock' ? '열기' : '확인'}</button><button class="sub" id="sgOut">${why === 'lock' ? '다른 사람으로 로그인' : '로그아웃'}</button>
+      <p style="font-size:13px;margin-top:10px">휴대폰을 잃어버렸다면 관리자에게 "2단계 인증 초기화"를 부탁하세요.</p><div class="msg" id="sgM"></div>`);
+    g.querySelector('#sgOut').onclick = signOut;
+    let fails = 0;
+    codeInput(g, async code => {
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+      if (error) { if (++fails >= 5) { signOut(); return } const e = new Error(koErr(error) + ` (${5 - fails}번 더 틀리면 로그아웃)`); throw e }
+      const { data: s2 } = await sb.auth.getSession(); if (s2?.session) { session = s2.session; try { sb.realtime.setAuth(session.access_token) } catch (e) {} }
+      if (why === 'lock') { locked = false; lastAct = Date.now(); touchLast(); closeGate(); refresh(); return }
+      inFlight = false; afterSignIn();
+    });
+  }
+
   /* ---------- 시작 ---------- */
-  let resolveReady; const ready = new Promise(r => resolveReady = r);
+  let resolveReady, restored = false; const ready = new Promise(r => resolveReady = r);
+  let inFlight = false;
   async function afterSignIn() {
-    if (started) return;
+    if (started || inFlight) return;
+    inFlight = true;
     try {
-      const r = await loadMembers();
-      if (!r) { showWaiting(); return }
-      if (!r.active) { r.stopped ? showStopped() : showWaiting(); return }
+      let r = await loadMembers();
+      if (r && r.stopped && !r.active) { showStopped(); return }
+      const { data: aal, error: ae } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (ae) throw ae;
+      if (aal.currentLevel !== 'aal2') {
+        const { ok } = await verifiedFactor();
+        if (ok) await showMfaCode(ok); else await showMfaEnroll();
+        return;
+      }
+      const { data: s2 } = await sb.auth.getSession(); if (s2?.session) session = s2.session;
+      r = await loadMembers();
+      if (!r || !r.active) { r && r.stopped ? showStopped() : showWaiting(); return }
       started = true;
+      try { sb.realtime.setAuth(session.access_token) } catch (e) {}
       subscribe();
       await loadAll();
       closeGate(); resolveReady();
       renderMembers(); notePending();
       setInterval(() => { if (!document.hidden) loadAll().catch(() => {}) }, 5 * 60 * 1000);
+      if (restored && lastSaved() && Date.now() - lastSaved() > LOCK_MIN * 60000) lock();
+      lastAct = Date.now(); lastW = 0;
+      touchLast();
     } catch (e) {
       if (/JWT|token|401/i.test(String(e?.message || e?.code))) { await sb.auth.signOut().catch(() => {}); showLogin('login', '다시 로그인해 주세요.'); return }
       showFatal(koErr(e));
-    }
+    } finally { inFlight = false }
   }
   async function start() {
     await whenBody();
@@ -454,6 +532,8 @@
       if (ev === 'PASSWORD_RECOVERY') { recovering = true; session = s; showNewPassword(); return }
       if (ev === 'SIGNED_OUT') { if (started) location.replace(location.pathname); return }
       if (s) session = s;
+      if (ev === 'INITIAL_SESSION' && s) restored = true;
+      if (ev === 'SIGNED_IN') restored = false;
       if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && s && !recovering) setTimeout(afterSignIn, 0);
     });
     const { data, error } = await sb.auth.getSession();
