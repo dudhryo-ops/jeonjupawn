@@ -53,7 +53,14 @@
     const c = String(e?.code || e?.error_code || '');
     if (/invalid.*(credential|grant|login)/i.test(m + c)) return '이메일 또는 비밀번호가 맞지 않아요.';
     if (/already.*(registered|exists)/i.test(m + c)) return '이미 가입된 이메일이에요. 로그인해 주세요.';
-    if (/password.*(at least|short|weak)|weak_password/i.test(m + c)) return '비밀번호는 6자 이상으로 정해 주세요.';
+    if (/password.*(at least|short|weak|contain)|weak_password/i.test(m + c)) {
+      const n = /at least (\d+)/i.exec(m)?.[1], need = [];
+      if (/a-z|abcdefghijklmnopqrstuvwxyz/.test(m)) need.push('영문 소문자');
+      if (/A-Z|ABCDEFGHIJKLMNOPQRSTUVWXYZ/.test(m)) need.push('영문 대문자');
+      if (/0-9|0123456789/.test(m)) need.push('숫자');
+      if (/[!@#$%^&*]{3,}|symbol|special/i.test(m)) need.push('특수문자(!@# 등)');
+      return `비밀번호가 규칙에 맞지 않아요. ${n ? n + '자 이상' : '10자 이상'}${need.length ? ', ' + need.join('·') + '를 모두 넣어' : ', 영문과 숫자를 섞어'} 주세요.`;
+    }
     if (/email.*not.*confirm/i.test(m + c)) return '가입 확인 메일의 링크를 먼저 눌러 주세요.';
     if (/rate.?limit|too many|429/i.test(m + c)) return '잠시 뒤에 다시 해 주세요.';
     if (/invalid.*email|email_address_invalid/i.test(m + c)) return '이메일 주소를 다시 확인해 주세요.';
@@ -82,7 +89,7 @@
     const g = gate(`<h1>${up ? '처음 가입' : '대부장부'}</h1><p>${up ? '가입한 뒤 관리자가 승인하면 쓸 수 있어요.' : '내 이메일로 로그인하세요.'}</p>
       ${up ? '<label>이름 (장부에 보일 이름)<input id="sgN" autocomplete="name" maxlength="20"></label>' : ''}
       <label>이메일<input id="sgE" type="email" autocomplete="email" inputmode="email"></label>
-      <label>비밀번호${up ? ' (6자 이상)' : ''}<input id="sgP" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+      <label>비밀번호${up ? ' (10자 이상, 영문+숫자)' : ''}<input id="sgP" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
       <button id="sgGo">${up ? '가입하기' : '로그인'}</button>
       <button class="sub" id="sgSw">${up ? '이미 가입했어요 · 로그인' : '처음 쓰시나요? 가입하기'}</button>
       ${up ? '' : '<button class="sub" id="sgFg">비밀번호를 잊었어요</button>'}
@@ -119,7 +126,7 @@
 
   function showNewPassword() {
     const g = gate(`<h1>새 비밀번호</h1><p>앞으로 쓸 비밀번호를 정해 주세요.</p>
-      <label>새 비밀번호 (6자 이상)<input id="sgP" type="password" autocomplete="new-password"></label>
+      <label>새 비밀번호 (10자 이상, 영문+숫자)<input id="sgP" type="password" autocomplete="new-password"></label>
       <button id="sgGo">바꾸기</button><div class="msg" id="sgM"></div>`);
     g.querySelector('#sgGo').onclick = async () => {
       const { error } = await sb.auth.updateUser({ password: g.querySelector('#sgP').value });
