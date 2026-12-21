@@ -459,7 +459,7 @@
       const M = g.querySelector('#sgM'); M.className = 'msg'; M.textContent = '';
       if (!/^\d{6}$/.test(inp.value)) { M.textContent = '6자리 번호를 넣어 주세요.'; return }
       go.disabled = true; const t0 = go.textContent; go.textContent = '확인 중…';
-      try { await onDone(inp.value) } catch (e) { M.textContent = e.message && /맞지|시간|번 더/.test(e.message) ? e.message : koErr(e); inp.value = ''; inp.focus() } finally { go.disabled = false; go.textContent = t0 }
+      try { await onDone(inp.value) } catch (e) { M.textContent = e.message && /맞지|시간|번 더|키가|서버|어긋/.test(e.message) ? e.message : koErr(e); inp.value = ''; inp.focus() } finally { go.disabled = false; go.textContent = t0 }
     };
   }
   function qrSrc(q) {
@@ -469,6 +469,20 @@
     if (/^\s*<svg/i.test(q)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q);
     return q;
   }
+  // 진단용: 화면의 설정 키로 지금 번호를 직접 계산 (등록 화면에서만 씀, 키는 이미 화면에 보이는 값)
+  async function totpLocal(secret, t) {
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', clean = String(secret).replace(/[\s=]/g, '').toUpperCase();
+    let bits = ''; for (const ch of clean) { const v = A.indexOf(ch); if (v < 0) return null; bits += v.toString(2).padStart(5, '0') }
+    const key = new Uint8Array(Math.floor(bits.length / 8)); for (let i = 0; i < key.length; i++) key[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+    const ctr = new ArrayBuffer(8), dv = new DataView(ctr), step = Math.floor(t / 30000);
+    dv.setUint32(0, Math.floor(step / 4294967296)); dv.setUint32(4, step >>> 0);
+    const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const h = new Uint8Array(await crypto.subtle.sign('HMAC', k, ctr)), o = h[19] & 15;
+    return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, '0');
+  }
+  let clockSkew = null; // 초 단위: 이 기기 시계 - 서버 시계 (로그인 직후 토큰 발급 시각으로 추정)
+  function noteSkew(s) { try { const p = JSON.parse(atobSafe(s.access_token.split('.')[1])); const d = Date.now() / 1000 - p.iat; if (Math.abs(d) < 3600) clockSkew = Math.round(d) } catch (e) {} }
+
   // 인증 앱에 다녀오는 사이 화면이 새로 열려도 같은 키를 계속 쓰도록, 등록을 마칠 때까지 이 기기에 잠시 보관
   const pendKey = () => 'daebu-mfa-pending-' + session.user.id;
   async function showMfaEnroll(fresh) {
@@ -477,7 +491,7 @@
     try { const p = JSON.parse(localStorage.getItem(pendKey()) || 'null'); if (!fresh && p && all.some(f => f.id === p.id && f.status !== 'verified')) data = p } catch (e) {}
     if (!data) {
       for (const f of all) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
-      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: '대부장부 ' + new Date().toISOString().slice(0, 16), issuer: '대부장부' });
+      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: '대부장부 ' + new Date().toISOString().slice(0, 16), issuer: 'Daebu' });
       if (r.error) throw r.error;
       data = { id: r.data.id, totp: { qr_code: r.data.totp.qr_code, secret: r.data.totp.secret, uri: r.data.totp.uri } };
       try { localStorage.setItem(pendKey(), JSON.stringify(data)) } catch (e) {}
@@ -497,7 +511,18 @@
     g.querySelector('#sgNew').onclick = () => { inFlight = true; showMfaEnroll(true).catch(e => showFatal(koErr(e))).finally(() => { inFlight = false }) };
     codeInput(g, async code => {
       const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code });
-      if (error) throw error;
+      if (error) {
+        const raw = `${error.code || error.status || ''} ${error.message || ''}`.trim();
+        let near = [];
+        try { const t = Date.now(); near = await Promise.all([-60000, -30000, 0, 30000, 60000].map(d => totpLocal(data.totp.secret, t + d))) } catch (e) {}
+        const skewTxt = clockSkew != null && Math.abs(clockSkew) >= 20 ? ` 이 폰 시계가 서버보다 ${Math.abs(clockSkew)}초 ${clockSkew > 0 ? '빨라요' : '느려요'}. 설정 → 날짜 및 시간 → "자동"을 켜 주세요.` : '';
+        let why;
+        if (near.length && !near.includes(code)) why = '인증 앱에 들어간 키가 이 화면의 키와 달라요. 인증 앱에서 "대부장부"를 모두 지운 뒤, 앱의 + → "설정 키 입력"으로 위의 키를 직접 넣어 주세요. (계정 이름: 대부장부, 키 종류: 시간 기준)';
+        else if (near.length && near.slice(1, 4).includes(code)) why = '번호는 맞는데 서버가 받아 주지 않았어요.' + (skewTxt || ' 잠시 뒤 다음 번호로 다시 해 보세요.');
+        else if (near.includes(code)) why = '번호가 1분쯤 어긋나요.' + (skewTxt || ' 폰의 날짜 및 시간을 "자동"으로 켜 주세요.');
+        else why = koErr(error) + skewTxt;
+        const e2 = new Error(why + ` [${raw}]`); throw e2;
+      }
       try { localStorage.removeItem(pendKey()) } catch (e) {}
       inFlight = false; afterSignIn();
     });
@@ -564,7 +589,7 @@
       if (ev === 'SIGNED_OUT') { if (started) location.replace(location.pathname); return }
       if (s) session = s;
       if (ev === 'INITIAL_SESSION' && s) restored = true;
-      if (ev === 'SIGNED_IN') restored = false;
+      if (ev === 'SIGNED_IN') { restored = false; if (s) noteSkew(s) }
       if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && s && !recovering) setTimeout(afterSignIn, 0);
     });
     const { data, error } = await sb.auth.getSession();
