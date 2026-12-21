@@ -118,6 +118,39 @@ footer{background:var(--g);padding:36px 0 28px;font-size:13px;color:var(--mute)}
 <dt>이자</dt><dd>연 20% 이내</dd>
 </dl>
 </div></footer>
+<style id="resp">
+/* ===== 기기 크기별 화면 (2026-12-21 추가) ===== */
+@media (max-width:359px){.w{padding:0 16px}.row .k{width:4.2em}}
+@media (min-width:700px){
+  .w{max-width:880px;padding:0 32px}
+  section{padding:64px 0}
+  .hero h1{font-size:44px}
+  .steps{grid-template-columns:1fr 1fr;column-gap:24px}
+  .bar a{max-width:420px}
+}
+@media (min-width:1024px){
+  .w{max-width:1040px;padding:0 40px}
+  header{box-shadow:0 1px 0 var(--line)}
+  header .w{height:72px}
+  .hcall{background:var(--blue);color:#fff;border-radius:12px;padding:0 18px;min-height:44px}
+  section{padding:80px 0}
+  .band{height:1px;background:var(--line)}
+  h2{font-size:34px}
+  .hero{padding:48px 0 24px}
+  .hero h1{font-size:52px;line-height:1.25}
+  .hero .lead{font-size:19px;max-width:760px}
+  .lead{max-width:760px}
+  .list{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}
+  .list .row:nth-last-child(2):nth-child(odd){border-bottom:0}
+  .steps{grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+  .step{flex-direction:column;gap:10px;background:var(--g);border-radius:20px;padding:20px}
+  .faq{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;align-items:start}
+  .faq details:nth-last-child(2){border-bottom:0}
+  .bar{left:auto;right:32px;bottom:28px;padding:0;background:none;box-shadow:none}
+  .bar a{padding:0 26px;min-height:56px;border-radius:999px;box-shadow:0 10px 28px -8px rgba(49,130,246,.55)}
+  body{padding-bottom:0}
+}
+</style>
 <div class="bar"><a href="tel:0632555432">전화 상담 063-255-5432</a></div>
 </body>
 </html>
