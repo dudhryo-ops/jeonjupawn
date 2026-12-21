@@ -2166,6 +2166,15 @@ for(const d of document.querySelectorAll('dialog.modal,dialog.drawer')){d.addEve
     requestAnimationFrame(()=>{g.style.transition='transform .34s cubic-bezier(.32,.72,0,1),opacity .26s';g.style.transform=d.classList.contains('drawer')&&innerWidth>600?down:(innerWidth>600?'translateY(24px)':down);if(innerWidth>600)g.style.opacity='0';bd.style.opacity='0'});
     setTimeout(()=>{g.remove();bd.remove()},360)}catch(_){}}
   return cl.apply(d,a)}}
+/* 창 바깥(어두운 부분)을 누르면 창 닫기. 입력한 내용이 있으면 한 번 더 눌러야 닫힘 */
+{const snap=d=>[...d.querySelectorAll('input,select,textarea')].map(x=>x.type==='checkbox'||x.type==='radio'?x.checked:x.value).join('\u0001');
+ {const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(...a){const r=sm.apply(this,a);const d=this;d._snap=null;setTimeout(()=>{if(d.open)d._snap=snap(d)},60);return r}}
+ const outside=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+ let downOut=null,warnAt=0,warnD=null;
+ document.addEventListener('pointerdown',e=>{const d=e.target;downOut=d instanceof HTMLDialogElement&&d.open&&(d.classList.contains('modal')||d.classList.contains('drawer'))&&outside(d,e)?d:null},true);
+ document.addEventListener('click',e=>{const d=e.target;if(!(d instanceof HTMLDialogElement)||d!==downOut||!d.open||!outside(d,e))return;downOut=null;
+   if(d._snap!=null&&snap(d)!==d._snap&&!(warnD===d&&Date.now()-warnAt<4000)){warnD=d;warnAt=Date.now();toast('입력한 내용이 있습니다. 바깥을 한 번 더 누르면 저장하지 않고 닫습니다.');return}
+   warnD=null;d.close()},true)}
 function smsHash(){if(location.hash!=='#sms')return;const go=()=>{if(!loaded)return setTimeout(go,400);history.replaceState(null,'','#home');route();openSmsQueue()};go()}
 addEventListener('hashchange',smsHash);setTimeout(smsHash,0);
 addEventListener('hashchange',route);
