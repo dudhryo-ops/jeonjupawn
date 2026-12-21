@@ -140,6 +140,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .list .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .warn{background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 14px;font-size:14px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.form .full{grid-column:1/-1}
+.form label:has(.units){grid-column:1/-1} /* 금액 칸은 한 줄 전체: 만·억 버튼 때문에 숫자가 잘리지 않게 */
+@media (min-width:600px){.form label:has(#loM){grid-column:span 2}}@media (max-width:599px){.form label:has(#loM){grid-column:1/-1}}
 .hb{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:14px}
 .hb .ht{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
 .hb .ht i{display:block;height:100%;border-radius:99px;background:var(--acc)}
