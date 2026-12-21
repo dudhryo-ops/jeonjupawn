@@ -613,7 +613,7 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
     <label>상환방식<select id="loM"><option value="free">자유상환 (매월 이자, 원금은 수시)</option><option value="bullet">만기일시 (매월 이자)</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="daily">일수 (매일 균등)</option></select></label>
     <label id="loTw"><span id="loTl">기간(개월)</span> *<input id="loT" type="number" min="1"></label>
     <label>대출일 *<input id="loD" type="date" required></label>
-    <label id="loLIw">마지막 이자 낸 날<input id="loLI" type="date"></label>
+    <label id="loLIw">다음 이자일<input id="loLI" type="date"></label>
   </div>
   <details class="lomore" id="loMore"><summary>더 적기 <span class="note">생년월일·담보·연체 금리·실지급액·보증인·메모</span></summary>
   <div class="form">
@@ -996,19 +996,35 @@ async function mergeInto(pid){
   for(const o of others)await del('customers',o.id);
   return async()=>{for(const c of undo.c)await put('customers',c);for(const L of undo.l)await put('loans',L);for(const n of undo.n)await put('notes',n)}}
 function noteIndex(){return cached('ni',()=>{const m={};for(const n of Object.values(S.notes))(m[n.customerId]||=[]).push(n);for(const k in m)m[k].sort((a,b)=>a.at<b.at?1:-1);return m})}
+/* 자유상환 이자일: 대출일 기준 매달 "같은 날의 하루 전" (10/20 대출 → 11/19, 12/21 대출 → 다음 해 1/20).
+   대출할 때 첫 달 이자를 먼저 받으므로(선이자) 첫 이자일까지는 원금만 받으면 완제. 이자일 다음 날부터 연체 1일. */
+function dueK(st,k){const y=+st.slice(0,4),m=+st.slice(5,7),d=+st.slice(8,10);let mm=m+k,yy=y+Math.floor((mm-1)/12);mm=((mm-1)%12+12)%12+1;const n=dim(yy,mm);return d>n?yy+'-'+pad(mm)+'-'+pad(n):addDays(yy+'-'+pad(mm)+'-'+pad(d),-1)}
+function dueIdxBy(D,base,x){if(!x||x<=base)return 0;let k=Math.max(0,(+x.slice(0,4)-+base.slice(0,4))*12+(+x.slice(5,7)-+base.slice(5,7))-2);while(D(k+1)<=x)k++;
+  const a=D(k),b=D(k+1);return days(a,x)<=days(x,b)?k:k+1} /* x와 가장 가까운 이자일 번호 (가운데면 앞쪽) */
+function dueIdx(st,x){return dueIdxBy(k=>dueK(st,k),st,x)}
 function freeState(L,pays){
   const td=today(),P=+L.principal||0;
   const paid=pays.reduce((s,p)=>s+(+p.amount||0),0);
   const prin=(+L.repaid||0)+pays.reduce((s,p)=>s+pPrin(p),0);
   const bal=Math.max(0,P-prin);
   let last=L.lastInt||'';for(const p of pays)if(pInt(p)>0&&p.date>last)last=p.date;
-  const base=last||L.start||td,nextDue=addMonths(base,1),mi=+L.rate?Math.round(bal*L.rate/1200):0;
-  const base0={rows:[],paid,bal,overAmt:0,overDays:0,overInt:0,next:null,dueToday:0,due:false,extra:0,payoff:bal,free:true,last,mi};
+  const mi=+L.rate?Math.round(bal*L.rate/1200):0,st=L.start||td;
+  /* 이자를 낸 기간의 끝(이 날까지 이자 받음): 선이자로 첫 이자일까지, 이자를 받을 때마다 받은 달 수만큼 늘어남 */
+  /* 다음 이자일을 직접 고친 대출은 그 날짜부터 매달 같은 날이 이자일 */
+  /* 엑셀에서 옮겨 온 대출은 장부의 최종이자일을 기준으로 매달 같은 날 (장부에 적힌 대로) */
+  const B=L.ptSet||L.lastInt||'',D=B?(k=>addMonths(B,k)):(k=>dueK(st,k)),IX=x=>B?dueIdxBy(D,B,x):dueIdx(st,x);
+  let pi=L.ptSet?0:1;
+  let rb=P-(+L.repaid||0); /* 그 입금 때의 남은 원금으로 한 달 이자를 계산해 몇 달 치인지 셈 */
+  for(const p of [...pays].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)){const v=pInt(p),mAt=+L.rate?Math.round(Math.max(0,rb)*L.rate/1200):0;rb-=pPrin(p);if(!(v>0))continue;
+    if(L.ptSet?(p.createdAt||'')<=(L.ptAt||''):(L.lastInt&&p.date<=L.lastInt))continue;
+    const n=mAt>0?Math.max(1,Math.round(v/mAt)):1;pi=!B&&IX(p.date)===0?Math.max(pi,n):pi+n}
+  const paidThru=D(pi);
+  const base0={rows:[],paid,bal,overAmt:0,overDays:0,overInt:0,next:null,dueToday:0,due:false,extra:0,payoff:bal,free:true,last,paidThru,mi};
   if(L.closedAt||bal<=0)return{...base0,bal:0,payoff:0,status:L.writtenOff?'상각':'완제'};
   if(L.check)return{...base0,status:'확인필요'};
-  let k=1;while(addMonths(base,k)<td&&k<240)k++;const missed=k-1;
-  const od=nextDue<td?days(nextDue,td):0;
-  return{...base0,overAmt:mi*missed,overDays:od,overInt:Math.round(mi*missed*((+L.orate||+L.rate||0)/100)*od/365),next:{due:addMonths(base,k),un:mi},status:od?'연체':'진행',dueToday:addMonths(base,k)===td?mi:0,due:addMonths(base,k)===td,payoff:bal+mi*missed};
+  let k=pi,missed=0;while(D(k)<td&&missed<240){k++;missed++}
+  const od=paidThru<td?days(paidThru,td):0,nd=D(k);
+  return{...base0,overAmt:mi*missed,overDays:od,overInt:Math.round(mi*missed*((+L.orate||+L.rate||0)/100)*od/365),next:{due:nd,un:mi},status:od?'연체':'진행',dueToday:nd===td?mi:0,due:nd===td,payoff:bal+mi*missed};
 }
 function loanState(L,pays){
   pays=pays||payIndex()[L.id]||[];
@@ -1247,7 +1263,7 @@ function metrics0(st){
   for(const x of Object.values(S.sales)){if(x.sell===''||x.sell==null||!x.sellDate)continue;M(x.sellDate.slice(0,7)).sale+=(+x.sell||0)-(+x.buy||0)}
   // 이번 달 회수율: 이번 달 납입일이 있는 회차의 청구액 대비 받은 금액
   let dueM=0,gotM=0;
-  for(const L of act){const s=st[L.id];if(s.free){if(s.mi&&L.start){const[y,mm]=ym.split('-').map(Number),dd=pad(Math.min(parse(L.start).getDate(),new Date(y,mm,0).getDate())),due=ym+'-'+dd;if(due<=td&&L.start<due){dueM+=s.mi;if((s.last||'')>=addDays(due,-10))gotM+=s.mi}}}else for(const r of s.rows)if(r.due.startsWith(ym)&&r.due<=td){dueM+=r.t;gotM+=r.ci+r.cp}}
+  for(const L of act){const s=st[L.id];if(s.free){if(s.mi&&L.start){const[y,mm]=ym.split('-').map(Number),k0=(y-+L.start.slice(0,4))*12+(mm-+L.start.slice(5,7));const B=L.ptSet||L.lastInt||'';let due=B?addMonths(B,(y-+B.slice(0,4))*12+(mm-+B.slice(5,7))):dueK(L.start,Math.max(1,k0));if(!B&&!due.startsWith(ym))due=dueK(L.start,k0+1);if(due.startsWith(ym)&&due<=td&&L.start<due){dueM+=s.mi;if((s.paidThru||'')>due)gotM+=s.mi}}}else for(const r of s.rows)if(r.due.startsWith(ym)&&r.due<=td){dueM+=r.t;gotM+=r.ci+r.cp}}
   for(const L of loans){const s=st[L.id];if(s.status==='완제'&&!s.free)for(const r of s.rows)if(r.due.startsWith(ym)&&r.due<=td){dueM+=r.t;gotM+=r.t}}
   const aging=BUCKETS.map(b=>({b,n:0,bal:0,amt:0}));
   for(const L of ol){const i=BUCKETS.indexOf(bucket(st[L.id].overDays));if(i>=0){aging[i].n++;aging[i].bal+=st[L.id].bal;aging[i].amt+=st[L.id].overAmt}}
@@ -1571,7 +1587,8 @@ function openLoan(pre={},edit){
   $('loR').required=!edit||!(edit.rate===''||edit.rate==null); /* 금리 없이 옮겨 온 대출도 금리를 몰라도 고칠 수 있게 */
   editLoan=edit?{...edit}:null;delete $('fLoan').dataset.clash;$('dLoanT').textContent=edit?'대출 '+edit.no+' 수정':'대출 등록';$('loBtn').textContent=edit?'수정 저장':'대출 등록';
   delete $('loOR').dataset.touched;if(edit)$('loOR').dataset.touched=1;
-  loNew=false;loCid=pre.customerId&&S.customers[pre.customerId]?pre.customerId:'';$('loCQ').value=loCid?cLabel(S.customers[loCid]):'';$('loNTel').value='';$('loNBirth').value='';$('loNAddr').value='';$('loNJob').value='';delete $('fLoan').dataset.miss;$('fLoan').dataset.fill='';$('loCList').innerHTML=Object.values(S.customers).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko')).map(c=>`<option value="${esc(cLabel(c))}"></option>`).join('');loCust();$('loP').value=pre.principal?Number(pre.principal).toLocaleString('ko-KR'):'';$('loR').value=pre.rate??defRate();$('loOR').value=pre.orate??'';$('loM').value=pre.method||'bullet';$('loT').value=pre.term||'';$('loD').value=pre.start||today();$('loLI').value=edit?(loanState(edit).last||edit.lastInt||''):(pre.lastInt||'');$('loMemo').value=pre.memo||'';$('loG').value=pre.guar||'';$('loCol').value=pre.collateral||'';{const k=pre.kind||kindList()[0];if(![...$('loK').options].some(o=>o.value===k))$('loK').insertAdjacentHTML('beforeend',`<option value="${esc(k)}">${esc(kindLabel(k))}</option>`);$('loK').value=k}$('loNet').value=pre.net?Number(pre.net).toLocaleString('ko-KR'):'';$('loBox').value=pre.box||'';$('loAp').value=pre.appr?Number(pre.appr).toLocaleString('ko-KR'):'';setTimeout(loApHint,0);setTimeout(()=>{$('loMore').open=!!(edit||['loNBirth','loNJob','loCol','loNet','loBox','loAp','loG','loMemo'].some(i=>$(i).value.trim())||pre.orate!=null&&pre.orate!=='')},0);if(!edit&&!pre.method)$('loM').value='free';syncMI();loanPrev();$('dLoan').showModal();if(!loCid)$('loCQ').focus()}
+  loNew=false;loCid=pre.customerId&&S.customers[pre.customerId]?pre.customerId:'';$('loCQ').value=loCid?cLabel(S.customers[loCid]):'';$('loNTel').value='';$('loNBirth').value='';$('loNAddr').value='';$('loNJob').value='';delete $('fLoan').dataset.miss;$('fLoan').dataset.fill='';$('loCList').innerHTML=Object.values(S.customers).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko')).map(c=>`<option value="${esc(cLabel(c))}"></option>`).join('');loCust();$('loP').value=pre.principal?Number(pre.principal).toLocaleString('ko-KR'):'';$('loR').value=pre.rate??defRate();$('loOR').value=pre.orate??'';$('loM').value=pre.method||'bullet';$('loT').value=pre.term||'';$('loD').value=pre.start||today();$('loLI').value=edit&&edit.method==='free'?(loanState(edit).paidThru||''):'';$('loLI').dataset.was=$('loLI').value;$('loMemo').value=pre.memo||'';$('loG').value=pre.guar||'';$('loCol').value=pre.collateral||'';{const k=pre.kind||kindList()[0];if(![...$('loK').options].some(o=>o.value===k))$('loK').insertAdjacentHTML('beforeend',`<option value="${esc(k)}">${esc(kindLabel(k))}</option>`);$('loK').value=k}$('loNet').value=pre.net?Number(pre.net).toLocaleString('ko-KR'):'';$('loBox').value=pre.box||'';$('loAp').value=pre.appr?Number(pre.appr).toLocaleString('ko-KR'):'';setTimeout(loApHint,0);setTimeout(()=>{$('loMore').open=!!(edit||['loNBirth','loNJob','loCol','loNet','loBox','loAp','loG','loMemo'].some(i=>$(i).value.trim())||pre.orate!=null&&pre.orate!=='')},0);if(!edit&&!pre.method)$('loM').value='free';syncMI();loanPrev();$('dLoan').showModal();if(!loCid)$('loCQ').focus()}
+$('loD').addEventListener('change',()=>{if(!editLoan||editLoan.method!=='free'||$('loLI').value!==$('loLI').dataset.was)return;const v=loanState({...editLoan,start:$('loD').value}).paidThru||'';$('loLI').value=v;$('loLI').dataset.was=v});
 function loanPrev(){
   if(refiFrom&&S.loans[refiFrom]){const O=S.loans[refiFrom],st=loanState(O),ui=Math.max(0,st.payoff-st.bal);$('loRefi').hidden=false;$('loRefi').textContent=`재대출(대환): 이전 대출 ${O.no}의 남은 원금 ${won(st.bal)}을 새 대출로 옮깁니다. 저장하면 이전 대출은 대환 완료로 정리됩니다.`+(ui?` 밀린 이자 ${won(ui)}은 옮기지 않으니 먼저 수납하거나 감면하세요.`:'')}else $('loRefi').hidden=true;
   const daily=$('loM').value==='daily',free=$('loM').value==='free';$('loTl').textContent=daily?'기간(일)':'기간(개월)';$('loTw').hidden=free;$('loLIw').hidden=!free;
@@ -1604,7 +1621,7 @@ $('fLoan').addEventListener('submit',async e=>{e.preventDefault();
     newC={id:'c'+uid(),name:cname,tel,birth:$('loNBirth').value,addr,job:$('loNJob').value.trim()};
   }
   delete $('fLoan').dataset.dup;delete $('fLoan').dataset.miss;
-  let L={...(editLoan||{id:'l'+uid(),no:nextNo($('loD').value||today())}),customerId:loCid||newC.id,principal:numv($('loP').value),rate:rRaw===''?'':r,orate:orv,method:$('loM').value,term:free?'':+$('loT').value,start:$('loD').value,lastInt:free?$('loLI').value:(editLoan?.lastInt||''),collateral:$('loCol').value.trim(),kind:$('loK').value,net:numv($('loNet').value)||'',guar:$('loG').value.trim(),memo:$('loMemo').value.trim(),box:useVault()?$('loBox').value.trim():(editLoan?.box||''),appr:numv($('loAp').value)||''};
+  let L={...(editLoan||{id:'l'+uid(),no:nextNo($('loD').value||today())}),customerId:loCid||newC.id,principal:numv($('loP').value),rate:rRaw===''?'':r,orate:orv,method:$('loM').value,term:free?'':+$('loT').value,start:$('loD').value,...(free&&editLoan&&$('loLI').value&&$('loLI').value!==$('loLI').dataset.was?{ptSet:$('loLI').value,ptAt:new Date().toISOString()}:{}),collateral:$('loCol').value.trim(),kind:$('loK').value,net:numv($('loNet').value)||'',guar:$('loG').value.trim(),memo:$('loMemo').value.trim(),box:useVault()?$('loBox').value.trim():(editLoan?.box||''),appr:numv($('loAp').value)||''};
   if(!L.customerId||!L.principal||(!free&&!L.term)||(!free&&rRaw==='')){toast(free?'고객과 원금을 넣어 주세요.':'고객, 원금, 금리, 기간을 넣어 주세요.');return}
   if(L.start>today()&&!$('fLoan').dataset.fut){$('fLoan').dataset.fut=1;toast(`대출일이 ${L.start}로 오늘 이후입니다. 맞으면 한 번 더 누르세요.`);return}
   delete $('fLoan').dataset.fut;
@@ -1630,7 +1647,7 @@ function showLoan(id){pushV('l',id);viewing=()=>{
 ${hasColV(L)?(()=>{const V=hasVault(L);const [vt,vc]=vaultSt(L,s.status),lt=L.closedAt||s.status==='완제'?null:ltvOf(L,s.bal);return`<h4 class="sec">${V?'담보 보관':'담보 가치'}</h4><dl class="dl">${V?`<dt>상태</dt><dd><span class="tag ${vc}">${vt}</span>${L.retAt?` <span class="note">${esc(dot(L.retAt,L.retTo||'본인',by(L.retBy)))}</span>`:''}${L.forfeitAt?` <span class="note">${esc(L.forfeitAt)}</span>`:''}</dd><dt>보관 위치</dt><dd>${esc(L.box||'-')}</dd>`:''}<dt>담보 가치</dt><dd class="num">${L.appr?won(L.appr):'-'}${lt!=null?` · 잔액 비율 <b style="color:${lt>100?'var(--bad)':lt>80?'var(--amb,#b7791f)':'inherit'}">${lt}%</b>${lt>100?' <span class="tag bad">담보 부족</span>':''}`:''}</dd></dl>
   ${V?`<div class="bar" style="margin:8px 0 0;flex-wrap:wrap">${(L.closedAt||s.status==='완제')&&!L.retAt&&!L.forfeitAt&&!L.refinancedTo?`<input id="vRetTo" placeholder="받은 분 (비우면 본인)" style="flex:1;min-width:140px"><button class="pri sm" data-ret="${esc(id)}">담보 반환 완료</button>`:''}${L.retAt&&owner?`<button class="sm" data-unret="${esc(id)}">반환 취소</button>`:''}${!L.closedAt&&owner&&s.mat&&s.mat<today()?`<button class="sm del" data-forfeit="${esc(id)}">유질 처리</button>`:''}<button class="sm" data-tkt="${esc(id)}">보관증 인쇄</button></div>`:''}`})():''}
   <h4 class="sec">대출 조건</h4>
-  <dl class="dl"><dt>원금</dt><dd class="num">${won(L.principal)}${L.net?` (실지급 ${won(L.net)})`:''}</dd><dt>금리</dt><dd>${L.rate!==''&&L.rate!=null?`연 ${esc(L.rate)}% (연체 ${esc(L.orate)}%)`:'입력 안 됨'}</dd><dt>방식</dt><dd>${METH[L.method]||''}${L.method==='free'?'':` · ${esc(L.term)}${L.method==='daily'?'일':'개월'}`} · ${esc(L.start||'날짜 없음')} 실행${s.mat?` · 만기 ${esc(s.mat)}`:''}</dd><dt>담보</dt><dd>${esc(L.collateral||'-')} · ${esc(L.kind||'일반')}</dd>${s.free?`<dt>이자</dt><dd>마지막 이자일 ${esc(s.last||'없음')}${s.next?` · 다음 <b>${esc(s.next.due)}</b>`:''}${s.mi?` · 월 ${won(s.mi)}`:noRate(L)&&s.bal?` · 월 ${won(Math.round(s.bal*defRate()/1200))} (기본 ${defRate()}% 기준)`:''}</dd>`:''}${L.repaid?`<dt>이관 전 상환</dt><dd class="num">${won(L.repaid)}</dd>`:''}${s.overInt?`<dt>연체이자</dt><dd class="num">${won(s.overInt)} (추정)</dd>`:''}${s.extra?`<dt>초과 입금</dt><dd class="num">${won(s.extra)}</dd>`:''}${L.guar?`<dt>보증인</dt><dd>${esc(L.guar)}</dd>`:''}<dt>메모</dt><dd>${esc(L.memo)}</dd><dt>등록</dt><dd class="note">${L.source?esc('엑셀 이관 · '+L.source):esc(dot(locD(L.createdAt),by(L.createdBy)))+(L.updatedAt&&L.updatedAt!==L.createdAt?' · 마지막 수정 '+esc(dot(by(L.updatedBy),rel(L.updatedAt))):'')}</dd></dl>
+  <dl class="dl"><dt>원금</dt><dd class="num">${won(L.principal)}${L.net?` (실지급 ${won(L.net)})`:''}</dd><dt>금리</dt><dd>${L.rate!==''&&L.rate!=null?`연 ${esc(L.rate)}% (연체 ${esc(L.orate)}%)`:'입력 안 됨'}</dd><dt>방식</dt><dd>${METH[L.method]||''}${L.method==='free'?'':` · ${esc(L.term)}${L.method==='daily'?'일':'개월'}`} · ${esc(L.start||'날짜 없음')} 실행${s.mat?` · 만기 ${esc(s.mat)}`:''}</dd><dt>담보</dt><dd>${esc(L.collateral||'-')} · ${esc(L.kind||'일반')}</dd>${s.free?`<dt>이자</dt><dd>${s.next&&s.next.due===s.paidThru?`다음 이자일 <b>${esc(s.next.due)}</b> (이날까지 이자 받음)`:`${s.paidThru?`${esc(s.paidThru)}까지 이자 받음`:''}${s.next?` · 다음 이자일 <b>${esc(s.next.due)}</b>`:''}`}${s.last?` · 마지막 입금 ${esc(s.last)}`:''}${s.mi?` · 월 ${won(s.mi)}`:noRate(L)&&s.bal?` · 월 ${won(Math.round(s.bal*defRate()/1200))} (기본 ${defRate()}% 기준)`:''}</dd>`:''}${L.repaid?`<dt>이관 전 상환</dt><dd class="num">${won(L.repaid)}</dd>`:''}${s.overInt?`<dt>연체이자</dt><dd class="num">${won(s.overInt)} (추정)</dd>`:''}${s.extra?`<dt>초과 입금</dt><dd class="num">${won(s.extra)}</dd>`:''}${L.guar?`<dt>보증인</dt><dd>${esc(L.guar)}</dd>`:''}<dt>메모</dt><dd>${esc(L.memo)}</dd><dt>등록</dt><dd class="note">${L.source?esc('엑셀 이관 · '+L.source):esc(dot(locD(L.createdAt),by(L.createdBy)))+(L.updatedAt&&L.updatedAt!==L.createdAt?' · 마지막 수정 '+esc(dot(by(L.updatedBy),rel(L.updatedAt))):'')}</dd></dl>
   <h4 class="sec">수납 내역 ${pays.length}건</h4><ul class="list">${pays.map(p=>`<li><div class="main"><span class="num">${esc(p.date)}</span> · <b class="num">${won(p.amount)}</b>${p.nc?` <span class="tag amb">${esc(p.nc)}</span>`:''}<div class="sub">${esc(dot(hasSplit(p)||L.method==='free'?`원금 ${won(pPrin(p))} · 이자 ${won(pInt(p))}`:'회차 순서대로 충당',p.way,p.memo,by(p.createdBy)))}</div></div>${p.nc?'':`<button class="sm" data-rcpt="${esc(p.id)}">확인 문자</button>`}<button class="sm" data-editpay="${esc(p.id)}">수정</button>${canDel(p)?`<button class="sm del" data-delpay="${esc(p.id)}">삭제</button>`:''}</li>`).join('')||'<li class="empty">아직 입금이 없습니다.</li>'}</ul>
   ${s.rows.length?`<h4 class="sec">상환 스케줄</h4><div class="scroll"><table><thead><tr><th>회차</th><th>납입일</th><th class="r">원금</th><th class="r">이자</th><th class="r">납입액</th><th class="r">미납</th><th>상태</th></tr></thead><tbody>${s.rows.map(r=>`<tr><td>${r.n}</td><td class="num">${r.due}</td><td class="r num">${won(r.p)}</td><td class="r num">${won(r.i)}</td><td class="r num">${won(r.t)}</td><td class="r num">${r.un>0?won(r.un):''}</td><td><span class="tag ${r.st==='완납'?'ok':r.un>0&&r.due<today()?'bad':''}">${r.un>0&&r.due<today()?'연체':r.st}</span></td></tr>`).join('')}</tbody></table></div>`:''}`;
 };viewing();if(!$('dView').open)$('dView').showModal();$('dView').scrollTop=0}
