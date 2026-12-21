@@ -1686,8 +1686,8 @@ $('fPay').addEventListener('submit',async e=>{e.preventDefault();
   if(!editPay&&!payNC){const dup=(payIndex()[p.loanId]||[]).find(x=>x.date===p.date&&(+x.amount||0)===p.amount);
     if(dup&&!$('fPay').dataset.dupp){$('fPay').dataset.dupp=1;toast(`${by(dup.createdBy)||'누군가'}님이 ${dup.createdAt?locT(dup.createdAt).slice(11)+'에 ':''}같은 날 같은 금액(${won(p.amount)})을 이미 넣었습니다. 따로 받은 돈이면 한 번 더 누르세요.`);return}}
   if(editPay){const pk=p.kind;p=mergeEdit('payments',editPay,p,$('fPay'));if(!p)return;if(pk===undefined)delete p.kind}
-  const L0=S.loans[p.loanId],bal=loanState(L0,(payIndex()[p.loanId]||[]).filter(x=>x.id!==p.id)).bal;
-  if(prin>bal&&!$('fPay').dataset.ok){$('fPay').dataset.ok=1;toast(`원금 ${won(prin)}이 남은 잔액 ${won(bal)}보다 많습니다. 맞으면 한 번 더 누르세요.`);return}
+  const L0=S.loans[p.loanId],bal=loanState({...L0,closedAt:'',writtenOff:''},(payIndex()[p.loanId]||[]).filter(x=>x.id!==p.id)).bal; /* 완제된 대출도 이 입금을 뺀 실제 잔액으로 비교 */
+  if(prin>bal&&!(editPay&&pPrin(editPay)===prin)&&!$('fPay').dataset.ok){$('fPay').dataset.ok=1;toast(`원금 ${won(prin)}이 남은 잔액 ${won(bal)}보다 많습니다. 맞으면 한 번 더 누르세요.`);return}
   delete $('fPay').dataset.ok;
   if(p.date>today()&&!$('fPay').dataset.fut){$('fPay').dataset.fut=1;toast(`입금일이 ${p.date}로 오늘 이후입니다. 맞으면 한 번 더 누르세요.`);return}
   delete $('fPay').dataset.fut;
