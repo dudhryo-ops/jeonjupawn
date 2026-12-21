@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>대부장부</title>
-<meta name="claude:search" content="대부업체가 고객, 대출, 수납, 연체(채권), 담보물 매도를 여러 직원과 함께 실시간으로 관리하는 업무 프로그램입니다. 업종(부동산·자동차 담보, 신용·소액, 전당포 등)에 맞춰 메뉴와 담보 종류를 바꾸고, 엑셀 장부를 가져오며, 원금·이자 분리 수납, 감면, 재대출(대환), 대손 처리, 입금 약속, 입금 방법별 마감, 월별 경영 지표를 씁니다. 폰에서는 하단 탭과 큰 글씨 보기를 지원합니다. 대부관리 전산, 여신 장부, 채권 관리 프로그램과 비슷합니다.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<script src="supabase.js"></script>
+<script src="config.js?v=1797824694"></script>
+<script src="adapter.js?v=1797824694"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f4f6,#0d131c);--card:light-dark(#fff,#151d29);--ink:light-dark(#191f28,#e6ebf2);--mute:light-dark(#6b7684,#93a0b2);--line:light-dark(#e5e8eb,#243041);--soft:light-dark(#f2f4f6,#1b2534);--side:light-dark(#12284a,#0a1422);--acc:light-dark(#3182f6,#4b96f8);--acc2:light-dark(#e8f3ff,#16304f);--s2:light-dark(#f47230,#e76624);--bad:light-dark(#d6383d,#ff6b6f);--badbg:light-dark(#fdecec,#3a1c1f);--ok:light-dark(#13874f,#3ccf8e);--okbg:light-dark(#e6f6ee,#123326);--amb:light-dark(#b26b00,#f0b440);--ambbg:light-dark(#fff4e0,#33280f)}
@@ -436,7 +441,8 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
     <li><b>직원별 실적</b>: 누가 대출과 수납을 얼마나 넣었는지 기간별로 봅니다.</li>
     <li><b>대부 현황</b>: 6월 말·12월 말 기준 거래자수, 대부잔액, 평균 금리가 나옵니다. 반기 업무보고서에 옮겨 적으세요.</li></ul></div></details>
   <details class="hs"><summary>직원과 함께 쓰기</summary><div class="hb2">
-    <ul><li>이 페이지 위쪽의 공유 메뉴에서 직원의 Claude 계정 이메일을 초대합니다.</li>
+    <ul><li>직원은 이 장부 주소를 열고 <b>처음 쓰시나요? 가입하기</b>로 자기 이메일로 가입합니다. 관리자가 <span class="k">엑셀·설정</span> → <b>사용자와 권한</b>에서 승인하면 바로 씁니다.</li>
+    <li>그만둔 직원은 같은 곳에서 <b>사용 중지</b>를 누르면 그 자리에서 막힙니다.</li>
     <li><b>관리자</b>(주인)는 모든 일을 할 수 있습니다. <b>직원</b>은 입력과 수정을 하고, 자기가 <b>오늘</b> 넣은 수납·상담만 지울 수 있습니다.</li>
     <li>다른 사람이 입력하면 바로 알림이 뜨고, 대시보드 <span class="k">최근 활동</span>에 사람별로 남습니다.</li>
     <li>같은 자료를 동시에 고치면, 다른 칸은 합쳐서 저장되고 같은 칸은 한 번 더 확인합니다.</li>
@@ -489,6 +495,7 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
       <h2 style="margin-top:20px">백업 불러오기</h2>
       <p class="note">관리자만 할 수 있습니다. 같은 번호의 자료는 덮어씁니다.</p>
       <input type="file" id="restore" accept=".json,application/json" aria-label="백업 파일">
+      <div id="rsBox" hidden class="card" style="background:var(--soft);border:0;margin-top:10px"><div id="rsSum"></div><div class="bar" style="margin:12px 0 0"><button class="pri" id="rsGo">불러오기</button><button id="rsNo">취소</button></div></div>
       <h2 style="margin-top:20px">장부 초기화</h2>
       <p class="note" style="margin-top:0">고객·대출·수납·상담 기록을 모두 지우고 빈 장부로 만듭니다. 지우기 전에 전체 백업 파일을 먼저 받습니다(백업을 받지 못하면 지우지 않습니다). 관리자만 할 수 있습니다.</p>
       <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input id="rstSales" type="checkbox" style="width:22px;min-height:22px;margin:0"> 매도 기록도 함께 지우기</label>
@@ -544,8 +551,9 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
       <div class="bar" style="margin-top:12px"><button class="pri" id="sSave">회사 정보 저장</button><span class="note" id="sMsg"></span></div>
       <h2 style="margin-top:20px">글자 크기</h2>
       <p class="note" style="margin-top:0">이 기기에서만 바뀝니다.</p><div class="pills zoomP"><button class="pill" data-zoom="1">보통</button><button class="pill" data-zoom="1.15">크게</button><button class="pill" data-zoom="1.3">아주 크게</button></div>
-      <h2 style="margin-top:20px">사용자와 권한</h2>
-      <p class="note">관리자는 모든 일을, 직원은 고객·대출·수납·상담 입력과 수정을 합니다. 삭제, 회사 정보, 백업 불러오기는 관리자만 합니다. 직원은 이 페이지의 공유 메뉴에서 Claude 계정 이메일로 초대하세요.</p>
+      <h2 style="margin-top:20px" id="memH">사용자와 권한</h2>
+      <p class="note">관리자는 모든 일을, 직원은 고객·대출·수납·상담 입력과 수정을 합니다. 삭제, 회사 정보, 백업 불러오기, 직원 승인은 관리자만 합니다.</p>
+      <div id="memBox"></div>
     </div>
   </div>
 </main></section>
@@ -1133,7 +1141,7 @@ async function boot(){
     const [d,u]=await Promise.all([c?.use?c.use('db'):null,c?.use?c.use('user'):null]);
     userCap=u;
     if(u){try{me=await u.id()}catch(e){};try{owner=!!(await u.isOwner())}catch(e){}}
-    if(!d){mode='local';loaded=true;loadLocal();showBanner('지금은 이 기기에만 임시 저장됩니다. claude.ai에 로그인한 상태로 열면 폰·PC·직원이 같은 장부를 씁니다.');owner=true;setWho();render();return}
+    if(!d){mode='local';loaded=true;loadLocal();showBanner('저장소에 연결되지 않아 이 기기에만 임시 저장됩니다. 새로고침해 주세요.');owner=true;setWho();render();return}
     db=d;mode='db';setWho();
     let fresh=0;const timer=setTimeout(()=>{loaded=true;render();if(fresh<COLS.length)showBanner('서버에서 자료를 아직 받지 못했습니다. 인터넷 연결을 확인해 주세요. 보이는 자료는 예전 것일 수 있습니다.')},10000);
     const got=new Set();
@@ -1141,7 +1149,7 @@ async function boot(){
       db.collection(col).onSnapshot(snap=>{
         const pv0=RAW[col]||{},m={};for(const x of snap.docs){const o=pv0[x.id],d=x.data();m[x.id]=o&&d&&sameDoc(o,d)?o:{...d,id:x.id}}
         if(got.has(col)){const pv=RAW[col]||{},ev=[];for(const id in m){const d=m[id],o=pv[id];if(o===d)continue;if(!d.deleted&&d.updatedBy&&d.updatedBy!==me&&(!o||o.updatedAt!==d.updatedAt))ev.push(d)}
-          if(ev.length){RAW[col]=m;merge(col);const d=ev[0];toast(`${by(d.updatedBy)}: ${actText(col,d)}`+(ev.length>1?` 외 ${ev.length-1}건`:''))}}
+          if(ev.length){RAW[col]=m;merge(col);const d=ev[0],say=()=>toast(`${by(d.updatedBy)}: ${actText(col,d)}`+(ev.length>1?` 외 ${ev.length-1}건`:''));if(names[d.updatedBy]===undefined&&userCap)userCap.profiles([d.updatedBy]).then(ps=>{names[d.updatedBy]=ps?.[d.updatedBy]?.name||'직원'},()=>{}).finally(say);else say()}}
         RAW[col]=m;merge(col);
         if(!snap.metadata.fromCache&&!got.has(col)){got.add(col);fresh++;if(fresh===COLS.length){clearTimeout(timer);hideBanner();loaded=true;render()}}
         render();clearTimeout(rnT);rnT=setTimeout(resolveNames,1500);
@@ -2038,11 +2046,30 @@ $('rstGo').addEventListener('click',async()=>{
   }catch(e){$('rstMsg').textContent='일부를 지우지 못했습니다. 한 번 더 눌러 주세요. ('+(e.message||e)+')'}
   $('rstGo').disabled=false});
 $('bak').addEventListener('click',()=>save(`대부장부_백업_${today()}.json`,new Blob([JSON.stringify(S,null,1)],{type:'application/json'})));
+let rsData=null;
 $('restore').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f||!owner)return;
-  try{const d=JSON.parse(await f.text());let n=0;for(const col of COLS)for(const o of Object.values(d[col]||{})){if(o&&o.id){S[col][o.id]=o;resetCaches();if(db)await db.collection(col).doc(String(o.id)).set(o);n++}}
-    if(!db)saveLocal();render();$('xMsg').textContent=n+'건을 불러왔습니다.'}catch(err){$('xMsg').textContent='백업 파일을 읽지 못했습니다.'}
+  const f=e.target.files[0];$('rsBox').hidden=true;rsData=null;if(!f||!owner)return;
+  try{const d=JSON.parse(await f.text()),all=[];for(const col of COLS)for(const o of Object.values(d[col]||{}))if(o&&o.id)all.push([col,o]);
+    if(!all.length){$('xMsg').textContent='백업 파일에 자료가 없습니다.';e.target.value='';return}
+    const NM={customers:'고객',loans:'대출',payments:'수납',notes:'상담',sales:'매도·매입'},cnt={},same={};
+    for(const[col,o]of all){cnt[col]=(cnt[col]||0)+1;if(S[col][o.id])same[col]=(same[col]||0)+1}
+    const sm=Object.values(same).reduce((a,b)=>a+b,0);
+    $('rsSum').innerHTML=`<b>${esc(f.name)}</b><br>모두 <b>${all.length.toLocaleString('ko-KR')}건</b>을 불러옵니다.<br>`+COLS.filter(c=>cnt[c]).map(c=>`${NM[c]} ${cnt[c].toLocaleString('ko-KR')}건`).join(' · ')+(sm?`<br><span style="color:var(--warn,#c26a00)">이미 장부에 있는 ${sm.toLocaleString('ko-KR')}건은 파일 내용으로 바뀝니다.</span>`:'');
+    rsData=all;$('xMsg').textContent='';$('rsBox').hidden=false;$('rsBox').scrollIntoView({block:'center',behavior:'smooth'})}
+  catch(err){$('xMsg').textContent='백업 파일을 읽지 못했습니다.'}
   e.target.value=''});
+$('rsNo').addEventListener('click',()=>{rsData=null;$('rsBox').hidden=true;$('xMsg').textContent='불러오기를 취소했습니다.'});
+$('rsGo').addEventListener('click',async()=>{
+  const all=rsData;if(!all||!owner)return;rsData=null;$('rsGo').disabled=true;$('rsNo').disabled=true;
+  try{let n=0,fail=0;const step=400;
+    for(let i=0;i<all.length;i+=step){const part=all.slice(i,i+step);
+      for(const[col,o]of part)S[col][o.id]=o;
+      if(db)await Promise.all(part.map(([col,o])=>db.collection(col).doc(String(o.id)).set(o).then(()=>n++,()=>fail++)));else n+=part.length;
+      $('xMsg').textContent=`${Math.min(i+step,all.length).toLocaleString('ko-KR')} / ${all.length.toLocaleString('ko-KR')}건 불러오는 중… 창을 닫지 마세요.`}
+    resetCaches();if(!db)saveLocal();render();$('rsBox').hidden=true;
+    $('xMsg').textContent=fail?`${n}건을 불러왔고 ${fail}건은 저장하지 못했습니다. 같은 파일을 한 번 더 올리면 빠진 것만 다시 저장됩니다.`:`${n.toLocaleString('ko-KR')}건을 모두 불러왔습니다.`;toast($('xMsg').textContent)}
+  catch(err){$('xMsg').textContent='불러오지 못했습니다. 다시 시도해 주세요.'}
+  finally{$('rsGo').disabled=false;$('rsNo').disabled=false}});
 
 addEventListener('claude:export',e=>{const st=states();e.detail.setRows('#loanBody',Object.values(S.loans).map(L=>({대출번호:L.no,고객:custName(L.customerId),원금:L.principal,잔액:st[L.id].bal,상태:st[L.id].status})))});
 for(const d of document.querySelectorAll('dialog.modal')){const t=document.createElement('div');t.className='mtop';t.innerHTML='<button type="button" class="back" data-close aria-label="닫기"><svg><use href="#i-back"/></svg><span>뒤로</span><svg class="ix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="mtt"></b><i class="msp"></i>';d.prepend(t);
@@ -2101,6 +2128,5 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 route();fillSettings();boot();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
