@@ -8,8 +8,8 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <script src="supabase.js"></script>
-<script src="config.js?v=1797824491"></script>
-<script src="adapter.js?v=1797824491"></script>
+<script src="config.js?v=1797824694"></script>
+<script src="adapter.js?v=1797824694"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f4f6,#0d131c);--card:light-dark(#fff,#151d29);--ink:light-dark(#191f28,#e6ebf2);--mute:light-dark(#6b7684,#93a0b2);--line:light-dark(#e5e8eb,#243041);--soft:light-dark(#f2f4f6,#1b2534);--side:light-dark(#12284a,#0a1422);--acc:light-dark(#3182f6,#4b96f8);--acc2:light-dark(#e8f3ff,#16304f);--s2:light-dark(#f47230,#e76624);--bad:light-dark(#d6383d,#ff6b6f);--badbg:light-dark(#fdecec,#3a1c1f);--ok:light-dark(#13874f,#3ccf8e);--okbg:light-dark(#e6f6ee,#123326);--amb:light-dark(#b26b00,#f0b440);--ambbg:light-dark(#fff4e0,#33280f)}
@@ -495,6 +495,7 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
       <h2 style="margin-top:20px">백업 불러오기</h2>
       <p class="note">관리자만 할 수 있습니다. 같은 번호의 자료는 덮어씁니다.</p>
       <input type="file" id="restore" accept=".json,application/json" aria-label="백업 파일">
+      <div id="rsBox" hidden class="card" style="background:var(--soft);border:0;margin-top:10px"><div id="rsSum"></div><div class="bar" style="margin:12px 0 0"><button class="pri" id="rsGo">불러오기</button><button id="rsNo">취소</button></div></div>
       <h2 style="margin-top:20px">엑셀에서 가져오기</h2>
       <p class="note" style="margin-top:0">쓰던 엑셀 장부를 옮겨 옵니다. 시트 이름은 <b>고객</b>, <b>대출</b>, <b>수납</b>이고, 첫 줄은 양식과 같은 열 이름이어야 합니다. 같은 파일을 두 번 올려도 겹쳐 들어가지 않습니다. 관리자만 할 수 있습니다.</p>
       <div class="bar"><button id="impTpl">빈 양식 받기</button><label class="grow" style="margin:0">가져올 엑셀 파일<input type="file" id="impFile" accept=".xlsx,.xls,.csv"></label></div>
@@ -2017,18 +2018,30 @@ $('impGo').addEventListener('click',async()=>{const P=impPlan;if(!P)return;$('im
   for(let i=0;i<all.length;i+=20){await Promise.all(all.slice(i,i+20).map(([c,o])=>put(c,o)));n=Math.min(all.length,i+20);$('impMsg').textContent=`${n} / ${all.length} 저장 중…`}
   $('impMsg').textContent=`다 가져왔습니다: 고객 ${P.customers.length}명 · 대출 ${P.loans.length}건 · 수납 ${P.payments.length}건`;impPlan=null;toast('엑셀 가져오기를 마쳤습니다.')});
 $('bak').addEventListener('click',()=>save(`대부장부_백업_${today()}.json`,new Blob([JSON.stringify(S,null,1)],{type:'application/json'})));
+let rsData=null;
 $('restore').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f||!owner)return;
+  const f=e.target.files[0];$('rsBox').hidden=true;rsData=null;if(!f||!owner)return;
   try{const d=JSON.parse(await f.text()),all=[];for(const col of COLS)for(const o of Object.values(d[col]||{}))if(o&&o.id)all.push([col,o]);
     if(!all.length){$('xMsg').textContent='백업 파일에 자료가 없습니다.';e.target.value='';return}
-    $('xMsg').textContent=`${all.length}건을 불러오는 중… 창을 닫지 마세요.`;
-    let n=0,fail=0;const step=400;
+    const NM={customers:'고객',loans:'대출',payments:'수납',notes:'상담',sales:'매도·매입'},cnt={},same={};
+    for(const[col,o]of all){cnt[col]=(cnt[col]||0)+1;if(S[col][o.id])same[col]=(same[col]||0)+1}
+    const sm=Object.values(same).reduce((a,b)=>a+b,0);
+    $('rsSum').innerHTML=`<b>${esc(f.name)}</b><br>모두 <b>${all.length.toLocaleString('ko-KR')}건</b>을 불러옵니다.<br>`+COLS.filter(c=>cnt[c]).map(c=>`${NM[c]} ${cnt[c].toLocaleString('ko-KR')}건`).join(' · ')+(sm?`<br><span style="color:var(--warn,#c26a00)">이미 장부에 있는 ${sm.toLocaleString('ko-KR')}건은 파일 내용으로 바뀝니다.</span>`:'');
+    rsData=all;$('xMsg').textContent='';$('rsBox').hidden=false;$('rsBox').scrollIntoView({block:'center',behavior:'smooth'})}
+  catch(err){$('xMsg').textContent='백업 파일을 읽지 못했습니다.'}
+  e.target.value=''});
+$('rsNo').addEventListener('click',()=>{rsData=null;$('rsBox').hidden=true;$('xMsg').textContent='불러오기를 취소했습니다.'});
+$('rsGo').addEventListener('click',async()=>{
+  const all=rsData;if(!all||!owner)return;rsData=null;$('rsGo').disabled=true;$('rsNo').disabled=true;
+  try{let n=0,fail=0;const step=400;
     for(let i=0;i<all.length;i+=step){const part=all.slice(i,i+step);
       for(const[col,o]of part)S[col][o.id]=o;
       if(db)await Promise.all(part.map(([col,o])=>db.collection(col).doc(String(o.id)).set(o).then(()=>n++,()=>fail++)));else n+=part.length;
-      $('xMsg').textContent=`${Math.min(i+step,all.length)} / ${all.length}건 불러오는 중… 창을 닫지 마세요.`}
-    resetCaches();if(!db)saveLocal();render();$('xMsg').textContent=fail?`${n}건을 불러왔고 ${fail}건은 저장하지 못했습니다. 같은 파일을 한 번 더 올리면 빠진 것만 다시 저장됩니다.`:`${n}건을 모두 불러왔습니다.`}catch(err){$('xMsg').textContent='백업 파일을 읽지 못했습니다.'}
-  e.target.value=''});
+      $('xMsg').textContent=`${Math.min(i+step,all.length).toLocaleString('ko-KR')} / ${all.length.toLocaleString('ko-KR')}건 불러오는 중… 창을 닫지 마세요.`}
+    resetCaches();if(!db)saveLocal();render();$('rsBox').hidden=true;
+    $('xMsg').textContent=fail?`${n}건을 불러왔고 ${fail}건은 저장하지 못했습니다. 같은 파일을 한 번 더 올리면 빠진 것만 다시 저장됩니다.`:`${n.toLocaleString('ko-KR')}건을 모두 불러왔습니다.`;toast($('xMsg').textContent)}
+  catch(err){$('xMsg').textContent='불러오지 못했습니다. 다시 시도해 주세요.'}
+  finally{$('rsGo').disabled=false;$('rsNo').disabled=false}});
 
 addEventListener('claude:export',e=>{const st=states();e.detail.setRows('#loanBody',Object.values(S.loans).map(L=>({대출번호:L.no,고객:custName(L.customerId),원금:L.principal,잔액:st[L.id].bal,상태:st[L.id].status})))});
 for(const d of document.querySelectorAll('dialog.modal')){const t=document.createElement('div');t.className='mtop';t.innerHTML='<button type="button" class="back" data-close aria-label="닫기"><svg><use href="#i-back"/></svg><span>뒤로</span><svg class="ix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="mtt"></b><i class="msp"></i>';d.prepend(t);
