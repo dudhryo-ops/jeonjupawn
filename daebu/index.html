@@ -289,7 +289,7 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
   <div class="ph"><div><h1>대출</h1><p id="lSub"></p></div><div class="act"><button class="pri" data-act="newLoan">대출 등록</button></div></div>
   <div class="bar"><input id="lf" class="grow" type="search" placeholder="고객명, 대출번호, 담보로 찾기" aria-label="대출 찾기"><select id="lk" style="width:auto" aria-label="종류"><option value="">모든 종류</option><option value="일반">부동산·자동차 등</option><option value="금·시계">금·시계</option></select></div>
   <div class="pills" id="lPills" style="margin-bottom:12px"></div>
-  <div class="tbl scroll"><table class="stack"><thead><tr><th>대출번호</th><th>고객</th><th>담보</th><th class="r">원금</th><th class="r">잔액</th><th class="r">금리</th><th>방식</th><th>다음 납입</th><th>상태</th></tr></thead><tbody id="loanBody"></tbody></table></div>
+  <div class="tbl scroll"><table class="stack"><thead><tr><th>대출번호</th><th>고객</th><th>담보</th><th class="r">원금</th><th class="r">잔액</th><th class="r">금리</th><th>방식</th><th>대출일 · 다음 납입/완제일</th><th>상태</th></tr></thead><tbody id="loanBody"></tbody></table></div>
   <p class="note" id="lMore"></p>
 </main></section>
 
@@ -808,7 +808,7 @@ th{background:none;border-bottom:1px solid var(--line);border-radius:0!important
  #loanBody td:nth-child(6){grid-row:2;grid-column:3}
  #loanBody td:nth-child(3)::before,#loanBody td:nth-child(6)::before{content:"· "}
  #loanBody td:nth-child(9){grid-row:2/4;grid-column:4;text-align:end}
- #loanBody td:nth-child(8){grid-row:3;grid-column:1/4}#loanBody td:nth-child(8)::before{content:"다음 납입 "}
+ #loanBody td:nth-child(8){grid-row:3;grid-column:1/4}#loanBody td:nth-child(8)::before{content:none}
  #loanBody td:nth-child(4),#loanBody td:nth-child(7){display:none}
  /* 수납 */
  #payBody td:nth-child(1){grid-row:2;grid-column:1}
@@ -945,6 +945,13 @@ function toast(m,acts){const t=$('toast');let host=document.body;try{host=topDia
 const AVC=['#3182f6','#00b493','#f59e0b','#8b5cf6','#ef4444','#06b6d4','#ec4899','#64748b'];
 const av=n=>{n=String(n||'?').trim()||'?';let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))|0;const col=AVC[Math.abs(h)%AVC.length];return`<span class="av" style="background:color-mix(in srgb,${col} 14%,var(--card));color:${col}" aria-hidden="true">${esc([...n][0])}</span>`};
 const wTag=c=>c&&c.warn?` <span class="tag bad" title="${esc(c.warnT||'')}">주의${c.warnT?' · '+esc(c.warnT):''}</span>`:'';
+/* 대출일·완제일 표시: 완제일이 비어 있으면 마지막 입금일 */
+const sd=d=>d?String(d).slice(2).replace(/-/g,'.'):'';
+function doneAt(L,s){if(L.closedAt)return L.closedAt;if(s&&(s.status==='완제'||s.status==='상각')){const ps=(payIndex()[L.id]||[]).map(p=>p.date).filter(Boolean).sort();return ps[ps.length-1]||''}return''}
+function dateLine(L,s,long){const f=long?(d=>d):sd,dn=doneAt(L,s),w=L.writtenOff?'상각':L.refinancedTo?'대환':'완제';return[L.start?'대출 '+f(L.start):'대출일 없음',dn?w+' '+f(dn):s&&(s.status==='완제'||s.status==='상각')?w+'일 없음':''].filter(Boolean).join(' → ')}
+/* 완제일이 대출일보다 빠른 대출(엑셀 연도 오타): 같은 월·일로 대출일 이후 첫 날짜를 제안 */
+const badClose=L=>!!(L.closedAt&&L.start&&L.closedAt<L.start);
+function closeSug(L){if(!badClose(L))return'';const md=L.closedAt.slice(4);let y=+L.start.slice(0,4),d=y+md;if(d<L.start)d=(y+1)+md;return d<=today()&&!isNaN(new Date(d))?d:''}
 const stTag=s=>`<span class="tag ${s==='연체'?'bad':s==='진행'?'acc':s==='완제'?'ok':s==='상각'?'':'amb'}">${s}</span>`;
 const bucket=d=>d<=0?'':d<=30?'1~30일':d<=60?'31~60일':d<=90?'61~90일':'90일 초과';
 const BUCKETS=['1~30일','31~60일','61~90일','90일 초과'];
@@ -1390,14 +1397,14 @@ function draw(){for(const a of document.querySelectorAll('a[href="#sales"]'))a.h
   // 대출
   if(V==='loans'){
   const lf=$('lf').value.trim().toLowerCase(),lk=$('lk').value;
-  const LS=[['','전체'],['진행','진행'],['연체','연체'],['보관','담보 보관 중'],['반환대기','반환 대기'],['담보부족','담보 부족'],['만기','만기 지남'],['특수','특수 상태'],['무금리','금리 비어 있음'],['완제','완제'],['상각','상각'],['확인필요','확인필요']];
-  const isMat=L=>{const x=st[L.id]||{};return(x.status==='진행'||x.status==='연체')&&x.mat&&x.mat<m.td};const lsOk=(L,k)=>k==='보관'?hasVault(L)&&!L.closedAt&&st[L.id]?.status!=='완제':k==='반환대기'?hasVault(L)&&(!!L.closedAt||st[L.id]?.status==='완제')&&!L.retAt&&!L.forfeitAt&&!L.refinancedTo:k==='담보부족'?!L.closedAt&&hasColV(L)&&(ltvOf(L,st[L.id]?.bal||0)||0)>100:k==='만기'?isMat(L):k==='특수'?!!L.spec&&!L.closedAt:k==='무금리'?!L.closedAt&&!L.check&&(L.rate===''||L.rate==null||isNaN(+L.rate)):st[L.id]?.status===k;
+  const LS=[['','전체'],['진행','진행'],['연체','연체'],['보관','담보 보관 중'],['반환대기','반환 대기'],['담보부족','담보 부족'],['만기','만기 지남'],['특수','특수 상태'],['무금리','금리 비어 있음'],['완제','완제'],['상각','상각'],['확인필요','확인필요'],['날짜확인','완제일 확인']];
+  const isMat=L=>{const x=st[L.id]||{};return(x.status==='진행'||x.status==='연체')&&x.mat&&x.mat<m.td};const lsOk=(L,k)=>k==='날짜확인'?badClose(L):k==='보관'?hasVault(L)&&!L.closedAt&&st[L.id]?.status!=='완제':k==='반환대기'?hasVault(L)&&(!!L.closedAt||st[L.id]?.status==='완제')&&!L.retAt&&!L.forfeitAt&&!L.refinancedTo:k==='담보부족'?!L.closedAt&&hasColV(L)&&(ltvOf(L,st[L.id]?.bal||0)||0)>100:k==='만기'?isMat(L):k==='특수'?!!L.spec&&!L.closedAt:k==='무금리'?!L.closedAt&&!L.check&&(L.rate===''||L.rate==null||isNaN(+L.rate)):st[L.id]?.status===k;
   const lbase=loans.filter(L=>(!lk||(L.kind||'일반')===lk)&&(!lf||has(custName(L.customerId)+' '+L.no+' '+(L.collateral||'')+' '+(L.box||''),lf)));
-  $('lPills').innerHTML=LS.map(([k,l])=>{const n=k?lbase.filter(L=>lsOk(L,k)).length:lbase.length;return(k==='확인필요'||k==='상각'||k==='만기'||k==='특수'||k==='무금리'||k==='보관'||k==='반환대기'||k==='담보부족')&&!n?'':`<button class="pill ${loanSt===k?'on':''}" data-lst="${k}">${l} <b>${n}</b></button>`}).join('');
+  $('lPills').innerHTML=LS.map(([k,l])=>{const n=k?lbase.filter(L=>lsOk(L,k)).length:lbase.length;return(k==='확인필요'||k==='날짜확인'||k==='상각'||k==='만기'||k==='특수'||k==='무금리'||k==='보관'||k==='반환대기'||k==='담보부족')&&!n?'':`<button class="pill ${loanSt===k?'on':''}" data-lst="${k}">${l} <b>${n}</b></button>`}).join('');
   $('lSub').textContent=`진행 ${m.act.length}건 · 잔액 ${won(m.bal)}`;
   const lr=lbase.filter(L=>!loanSt||lsOk(L,loanSt)).sort(loanSt==='만기'?(a,b)=>st[a.id].mat<st[b.id].mat?-1:1:(a,b)=>a.start<b.start?1:-1);
-  const lrs=lr.slice(0,loanShown);$('lMore').innerHTML=lr.length>loanShown?`${lr.length}건 중 ${loanShown}건을 보여 줍니다. <button class="sm" id="lMoreB">더 보기</button>`:'';
-  $('loanBody').innerHTML=lrs.length?lrs.map(L=>{const s=st[L.id];return`<tr class="click" data-loan="${esc(L.id)}"><td class="num">${esc(L.no)}</td><td><b>${esc(custName(L.customerId))}</b></td><td>${esc(L.collateral||'')}</td><td class="r num">${won(L.principal)}</td><td class="r num"><b>${won(s.bal)}</b></td><td class="r num">${L.rate!==''&&L.rate!=null?esc(L.rate)+'%':'-'}</td><td>${METH[L.method]||''}</td><td class="num">${s.next?esc(s.next.due.slice(2).replace(/-/g,'.'))+(s.next.un?' · '+short(s.next.un):''):''}</td><td>${stTag(s.status)}${s.overDays?` <span class="note">${s.overDays}일</span>`:''}${specTag(L)}</td></tr>`}).join(''):'<tr><td colspan="9" class="empty">대출이 없습니다.</td></tr>';
+  const lrs=lr.slice(0,loanShown);{let w=$('lWarn');if(!w){w=document.createElement('div');w.id='lWarn';$('lPills').after(w)}w.innerHTML=(loanSt==='날짜확인'&&lr.length?`<div class="warn" style="margin:4px 0 12px">완제일이 대출일보다 빠른 대출 ${lr.length}건입니다. 장부의 연도 오타로 보여, 같은 월·일로 대출일 뒤 첫 날짜를 제안합니다. 대출을 눌러 하나씩 고치거나 <button class="sm pri" data-fixallclose="1">제안대로 ${lr.filter(closeSug).length}건 모두 고치기</button></div>`:'')};$('lMore').innerHTML=(lr.length>loanShown?`${lr.length}건 중 ${loanShown}건을 보여 줍니다. <button class="sm" id="lMoreB">더 보기</button>`:'');
+  $('loanBody').innerHTML=lrs.length?lrs.map(L=>{const s=st[L.id];return`<tr class="click" data-loan="${esc(L.id)}"><td class="num">${esc(L.no)}</td><td><b>${esc(custName(L.customerId))}</b></td><td>${esc(L.collateral||'')}</td><td class="r num">${won(L.principal)}</td><td class="r num"><b>${won(s.bal)}</b></td><td class="r num">${L.rate!==''&&L.rate!=null?esc(L.rate)+'%':'-'}</td><td>${METH[L.method]||''}</td><td class="num">${esc(L.start?'대출 '+sd(L.start):'')}${doneAt(L,s)||s.status==='완제'||s.status==='상각'?' → '+esc(dateLine(L,s).split(' → ')[1]||''):s.next?' · 다음 '+esc(sd(s.next.due))+(s.next.un?' '+short(s.next.un):''):''}</td><td>${stTag(s.status)}${s.overDays?` <span class="note">${s.overDays}일</span>`:''}${specTag(L)}${badClose(L)?' <span class="tag bad">날짜 확인</span>':''}</td></tr>`}).join(''):'<tr><td colspan="9" class="empty">대출이 없습니다.</td></tr>';
 
   }
   // 수납
@@ -1526,7 +1533,7 @@ function showCust(id){pushV('c',id);viewing=()=>{
   <h4 class="sec">상담·약속 기록</h4>
   <div class="form"><label class="full">통화·방문 내용<input id="nText" placeholder="예: 25일까지 입금 약속"></label><label>다음 연락일·약속일<input id="nNext" type="date"></label><label>약속 금액(원)<input id="nPro" type="text" inputmode="numeric" placeholder="약속이면 입력"></label><label>연락 방법<select id="nCh"><option>전화</option><option>방문</option><option>문자·카톡</option><option>고객이 먼저 연락</option><option>메모만</option></select></label><div style="align-self:end"><button class="pri" data-addnote="${esc(id)}">기록 남기기</button></div></div>
   <ul class="list">${ns.map(n=>`<li><div class="main">${proTag(promiseState(n))}${n.ch?` <span class="tag">${esc(n.ch)}</span>`:n.kind==='call'?' <span class="tag">전화</span>':''} ${esc(n.text)}<div class="sub">${esc(dot(locT(n.at),by(n.createdBy),n.next&&(n.promise?'약속일 ':'재연락 ')+n.next,n.promise&&won(n.promise)))}</div></div>${canDel(n)?`<button class="sm del" data-delnote="${esc(n.id)}">삭제</button>`:''}</li>`).join('')||'<li class="empty">기록이 없습니다.</li>'}</ul>
-  <h4 class="sec">대출 ${ls.length}건</h4><ul class="list">${sts.map(([L,s])=>`<li><div class="main"><b class="num">${esc(L.no)}</b> ${stTag(s.status)}<div class="sub">${won(L.principal)} · ${L.rate!==''&&L.rate!=null?esc(L.rate)+'%':'금리 없음'} · ${METH[L.method]} · ${esc(L.collateral||'담보 없음')}</div></div><span class="num"><b>${won(s.bal)}</b></span><button class="sm" data-loan="${esc(L.id)}">상세</button></li>`).join('')||'<li class="empty">대출이 없습니다.</li>'}</ul>
+  <h4 class="sec">대출 ${ls.length}건</h4><ul class="list">${sts.map(([L,s])=>`<li><div class="main"><b class="num">${esc(L.no)}</b> ${stTag(s.status)}<div class="sub">${won(L.principal)} · ${L.rate!==''&&L.rate!=null?esc(L.rate)+'%':'금리 없음'} · ${METH[L.method]} · ${esc(L.collateral||'담보 없음')}</div><div class="sub num">${esc(dateLine(L,s,1))}${badClose(L)?' <span class="tag bad">날짜 확인</span>':''}</div></div><span class="num"><b>${won(s.bal)}</b></span><button class="sm" data-loan="${esc(L.id)}">상세</button></li>`).join('')||'<li class="empty">대출이 없습니다.</li>'}</ul>
   <h4 class="sec">고객 정보</h4><dl class="dl"><dt>주소</dt><dd>${esc(c.addr)}</dd><dt>메모</dt><dd>${esc(c.memo)}</dd><dt>등록</dt><dd class="note">${esc(dot(locD(c.createdAt),by(c.createdBy)))}${c.updatedAt&&c.updatedAt!==c.createdAt?' · 마지막 수정 '+esc(dot(by(c.updatedBy),rel(c.updatedAt))):''}</dd></dl>`;
   if($('nText')){$('nText').value=keep.t;$('nNext').value=keep.n;$('nPro').value=keep.p}
 };viewing();if(!$('dView').open)$('dView').showModal();$('dView').scrollTop=0}
@@ -1656,6 +1663,7 @@ function showLoan(id){pushV('l',id);viewing=()=>{
   <div class="strip"><div><span>잔액</span><b class="num" title="${won(s.bal)}">${kwon(s.bal)}</b></div><div><span>${s.overAmt?'미납':'다음 납입'}</span><b class="num" ${s.overAmt?'style="color:var(--bad)"':''}>${s.overAmt?won(s.overAmt):s.next?(s.next.due.slice(5).replace('-','/')+' · '+short(s.next.un)):'-'}</b></div><div><span>받은 돈</span><b class="num">${short(s.paid)}원</b></div><div><span>오늘 완제 시</span><b class="num">${s.payoff?won(s.payoff):'-'}</b></div></div>
   <div style="display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)"><span>원금 상환 ${Math.round(rp)}%</span><div class="prog" style="flex:1"><i style="width:${rp}%"></i></div></div>
   <div class="bar" style="margin-top:14px">${L.closedAt?`<span class="tag ${L.writtenOff?'':'ok'}">${esc(L.closedAt)} ${L.writtenOff?'대손 상각 '+won(L.woAmt):L.refinancedTo?'대환 → '+esc(L.refinancedTo):'완제'}</span>${owner?`<button data-reopen="${esc(id)}">${L.writtenOff?'상각':'완제'} 취소</button>`:''}`:`<button class="pri" data-pay="${esc(id)}">수납 입력</button><button data-payoff="${esc(id)}">완제·중도상환</button><button data-msg="${esc(id)}">안내문</button>`}<button data-editloan="${esc(id)}">수정</button></div>
+  ${badClose(L)?`<div class="warn" style="margin-top:12px"><b>완제일(${esc(L.closedAt)})이 대출일(${esc(L.start)})보다 빠릅니다.</b> 장부 연도 오타로 보입니다.<div class="bar" style="margin:8px 0 0;flex-wrap:wrap"><input id="vFixC" type="date" value="${esc(closeSug(L))}" style="flex:1;min-width:150px"><button class="pri sm" data-fixclose="${esc(id)}">완제일 고치기</button></div></div>`:''}
   <details class="more"><summary>기타 처리 <span class="note">수정 · 확인서${L.closedAt?'':' · 특수 상태 · 감면 · 대환'} 등</span></summary><div class="bar" style="margin:10px 0 0"><button class="sm" data-editloan="${esc(id)}">대출 수정</button><button class="sm" data-contract="${esc(id)}">대부계약서</button><button class="sm" data-cert="${esc(id)}">${L.closedAt&&!L.writtenOff?'완제 확인서':'채무 확인서'}</button>${L.closedAt?'':`<button class="sm" data-spec="${esc(id)}">특수 상태</button>${L.method==='bullet'?`<button class="sm" data-ext="${esc(id)}">만기 연장</button>`:''}<button class="sm" data-waive="${esc(id)}">이자·원금 감면</button><button class="sm" data-refi="${esc(id)}">재대출(대환)</button>${owner?`<button class="sm del" data-wo="${esc(id)}">대손 처리</button>`:''}`}${owner?`<button class="sm del" data-delloan="${esc(id)}">대출 삭제</button>`:''}</div></details>
   ${(()=>{const ri=rateIssues(L),need=false;if(!ri.length&&!need)return'';return`<div class="lawbox">${ri.map(x=>`<div>⚠ ${esc(x)}</div>`).join('')}${need?`<div>계약서 발급 기록이 없습니다. <button class="sm pri" data-contract="${esc(id)}">계약서 인쇄</button> <button class="sm" data-cdone="${esc(id)}">종이로 이미 발급함</button></div>`:''}</div>`})()}
   ${s.status==='확인필요'?'<p class="warn">엑셀 장부에 원금잔액이 비어 있어 진행·완제를 알 수 없는 대출입니다. 확인 후 "완제·중도상환" 또는 "수정"으로 정리해 주세요.</p>':''}
@@ -1908,7 +1916,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('hits').
 /* ---------- 클릭 처리 ---------- */
 document.addEventListener('click',async e=>{
   if(e.target.closest&&e.target.closest('.sheetGhost'))return;
-  const t=e.target.closest('[data-act],[data-cust],[data-loan],[data-pay],[data-editpay],[data-close],[data-editcust],[data-newloan],[data-addnote],[data-delpay],[data-delloan],[data-delcust],[data-delnote],[data-editloan],[data-payoff],[data-reopen],[data-sale],[data-todo],[data-cst],[data-lst],[data-ob],[data-pp],[data-pw],[data-aw],[data-rcpt],[data-zoom],[data-waive],[data-refi],[data-wo],[data-mergec],[data-mergen],[data-preset],[data-msg],[data-spec],[data-ext],[data-cert],[data-ret],[data-unret],[data-forfeit],[data-tkt],[data-apfill],[data-contract],[data-cdone],[data-lawgo]');
+  const t=e.target.closest('[data-act],[data-cust],[data-loan],[data-fixclose],[data-fixallclose],[data-pay],[data-editpay],[data-close],[data-editcust],[data-newloan],[data-addnote],[data-delpay],[data-delloan],[data-delcust],[data-delnote],[data-editloan],[data-payoff],[data-reopen],[data-sale],[data-todo],[data-cst],[data-lst],[data-ob],[data-pp],[data-pw],[data-aw],[data-rcpt],[data-zoom],[data-waive],[data-refi],[data-wo],[data-mergec],[data-mergen],[data-preset],[data-msg],[data-spec],[data-ext],[data-cert],[data-ret],[data-unret],[data-forfeit],[data-tkt],[data-apfill],[data-contract],[data-cdone],[data-lawgo]');
   if(!t){const a=e.target.closest('#dMore a');if(a)$('dMore').close();return}
   const d=t.dataset;
   if(d.close!==undefined){t.closest('dialog').close();return}
@@ -1953,6 +1961,8 @@ document.addEventListener('click',async e=>{
   if(d.newloan){$('dView').close();return openLoan({customerId:d.newloan})}
   if(d.payoff)return openPay(d.payoff,true);
   if(d.editloan){const L=S.loans[d.editloan];$('dView').close();return openLoan(L,L)}
+  if(d.fixclose){const L=S.loans[d.fixclose],v=$('vFixC').value;if(!v)return toast('완제일을 넣어 주세요.');if(v<L.start)return toast('완제일은 대출일('+L.start+')보다 빠를 수 없습니다.');if(v>today())return toast('완제일은 오늘보다 늦을 수 없습니다.');const o=L.closedAt;await put('loans',{...L,closedAt:v,...(L.writtenOff===o?{writtenOff:v}:{})});return toast(`완제일을 ${o} → ${v}로 고쳤습니다.`,[['되돌리기',async()=>{await put('loans',{...S.loans[L.id],closedAt:o,...(L.writtenOff===o?{writtenOff:o}:{})})}]])}
+  if(d.fixallclose){const ls=Object.values(S.loans).filter(L=>badClose(L)&&closeSug(L));return confirmDel(`완제일 ${ls.length}건을 제안 날짜로 고칠까요?`,async()=>{const old=ls.map(L=>[L.id,L.closedAt,L.writtenOff]);for(const L of ls){const v=closeSug(L);await put('loans',{...S.loans[L.id],closedAt:v,...(L.writtenOff===L.closedAt?{writtenOff:v}:{})})}return async()=>{for(const [id,o,w] of old)await put('loans',{...S.loans[id],closedAt:o,...(w?{writtenOff:w}:{})})}},'fixall',`완제일 ${ls.length}건을 고쳤습니다.`)}
   if(d.reopen)return confirmDel('완제·상각을 취소하고 다시 진행 중으로 돌릴까요?',async()=>{const L={...S.loans[d.reopen]};for(const k of['closedAt','writtenOff','woAmt','refinancedTo'])delete L[k];await put('loans',L)},d.reopen);
   if(d.waive)return openPay(d.waive,false,null,'감면');
   if(d.refi){const L=S.loans[d.refi],st=loanState(L);$('dView').close();return openLoan({_refi:L.id,customerId:L.customerId,principal:st.bal,rate:L.rate,orate:L.orate,method:L.method,term:L.term,collateral:L.collateral,kind:L.kind,guar:L.guar,box:L.box,appr:L.appr,memo:`대환: 이전 대출 ${L.no}`})}
