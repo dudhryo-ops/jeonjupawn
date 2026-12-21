@@ -20,8 +20,19 @@
 
   /* ---------- 화면 (로그인·가입·대기) ---------- */
   const css = `
-#sbGate{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#f2f4f6);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Pretendard Variable,Pretendard,system-ui,sans-serif;color:var(--ink,#191f28)}
-#sbGate .box{width:100%;max-width:380px;background:var(--card,#fff);border-radius:20px;padding:28px 22px;box-shadow:0 6px 30px rgba(0,0,0,.06)}
+#sbGate{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#f2f4f6);display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:20px 16px calc(40px + env(safe-area-inset-bottom));font-family:Pretendard Variable,Pretendard,system-ui,sans-serif;color:var(--ink,#191f28)}
+#sbGate .box{margin:auto;width:100%;max-width:380px;background:var(--card,#fff);border-radius:20px;padding:28px 22px;box-shadow:0 6px 30px rgba(0,0,0,.06)}
+@media (pointer:coarse) and (max-width:600px){#sbGate .qr{display:none}}
+#sbGate{scroll-behavior:smooth;animation:sbFade .25s ease-out}
+#sbGate .box{animation:sbUp .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes sbFade{from{opacity:0}to{opacity:1}}@keyframes sbUp{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+#sbGate button,#sbGate a.sub{transition:transform .12s ease,filter .15s ease,opacity .2s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#sbGate button:active{transform:scale(.97);filter:brightness(.92)}
+#sbGate input{transition:border-color .15s,box-shadow .15s}#sbGate input:focus{outline:none;border-color:#3182f6;box-shadow:0 0 0 4px rgba(49,130,246,.15)}
+#sbGate .msg:not(:empty){animation:sbShake .35s}@keyframes sbShake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+#sbGate .msg.ok{animation:sbFade .3s}
+#sbGate button:disabled{opacity:.55}
+@media (prefers-reduced-motion:reduce){#sbGate,#sbGate *{animation:none!important;transition:none!important;scroll-behavior:auto}}
 #sbGate h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}#sbGate p{color:var(--mute,#6b7684);margin:0 0 18px;font-size:15px;line-height:1.5}
 #sbGate label{display:block;font-size:14px;color:var(--mute,#6b7684);margin:12px 0 0}
 #sbGate input{display:block;width:100%;margin-top:6px;font:inherit;font-size:17px;padding:13px 14px;border-radius:12px;border:1px solid var(--line,#e5e8eb);background:var(--card,#fff);color:inherit}
@@ -29,7 +40,7 @@
 #sbGate button.sub{background:transparent;color:#3182f6;font-weight:600;margin-top:8px;padding:10px}
 #sbGate button:disabled{opacity:.5}
 #sbGate .msg{min-height:22px;margin-top:12px;font-size:14px;color:#f04452;line-height:1.5}#sbGate .msg.ok{color:#1b9c55}
-#sbGate .qr{display:block;width:200px;height:200px;margin:8px auto;background:#fff;padding:8px;border-radius:12px}#sbGate .key{font:600 15px ui-monospace,monospace;letter-spacing:.08em;word-break:break-all;background:var(--soft,#f2f4f6);padding:10px 12px;border-radius:10px;margin-top:6px;user-select:all}
+#sbGate .qr{display:block;width:170px;height:170px;margin:8px auto;background:#fff;padding:8px;border-radius:12px}#sbGate .key{font:600 15px ui-monospace,monospace;letter-spacing:.08em;word-break:break-all;background:var(--soft,#f2f4f6);padding:10px 12px;border-radius:10px;margin-top:6px;user-select:all}
 #sbGate ol{margin:0 0 6px;padding-left:20px;font-size:15px;line-height:1.6}#sbGate input.code{font-size:26px;letter-spacing:.3em;text-align:center}
 #sbNote{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482000;background:#191f28;color:#fff;border-radius:999px;padding:10px 16px;font:600 14px Pretendard Variable,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.2);max-width:92vw}
 .memL{list-style:none;padding:0;margin:8px 0 0}.memL li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line,#e5e8eb)}
@@ -439,6 +450,7 @@
     if (error) throw error;
     return { ok: (data.totp || [])[0] || null, all: data.all || [] };
   }
+  new MutationObserver(ms => { for (const m of ms) { const el = m.target.closest?.('#sgM') || (m.target.id === 'sgM' ? m.target : null); if (el && el.textContent) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break } } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   function codeInput(g, onDone) {
     const inp = g.querySelector('#sgC'), go = g.querySelector('#sgGo');
     inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) go.click() });
@@ -446,8 +458,8 @@
     go.onclick = async () => {
       const M = g.querySelector('#sgM'); M.className = 'msg'; M.textContent = '';
       if (!/^\d{6}$/.test(inp.value)) { M.textContent = '6자리 번호를 넣어 주세요.'; return }
-      go.disabled = true;
-      try { await onDone(inp.value) } catch (e) { M.textContent = koErr(e); inp.value = ''; inp.focus() } finally { go.disabled = false }
+      go.disabled = true; const t0 = go.textContent; go.textContent = '확인 중…';
+      try { await onDone(inp.value) } catch (e) { M.textContent = e.message && /맞지|시간|번 더/.test(e.message) ? e.message : koErr(e); inp.value = ''; inp.focus() } finally { go.disabled = false; go.textContent = t0 }
     };
   }
   function qrSrc(q) {
