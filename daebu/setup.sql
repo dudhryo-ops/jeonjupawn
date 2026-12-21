@@ -120,3 +120,35 @@ do $$ begin
   begin alter publication supabase_realtime add table public.docs;    exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.members; exception when duplicate_object then null; end;
 end $$;
+
+-- 9) 변경 기록: 수정·삭제 전 내용을 서버에 남김 (관리자만 볼 수 있고, 아무도 고치거나 지울 수 없음)
+create table if not exists public.docs_history (
+  hid      bigserial primary key,
+  col      text not null,
+  id       text not null,
+  op       text not null,
+  old_data jsonb,
+  at       timestamptz not null default now(),
+  by_user  uuid
+);
+create index if not exists docs_history_doc on public.docs_history (col, id, at desc);
+create or replace function public.docs_log() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.docs_history (col, id, op, old_data, by_user)
+  values (old.col, old.id, tg_op, old.data, auth.uid());
+  return null;
+end $$;
+drop trigger if exists docs_log on public.docs;
+create trigger docs_log after update or delete on public.docs
+  for each row execute function public.docs_log();
+alter table public.docs_history enable row level security;
+drop policy if exists h_select on public.docs_history;
+create policy h_select on public.docs_history for select to authenticated using (public.is_owner());
+revoke all on public.docs_history from anon, authenticated;
+grant select on public.docs_history to authenticated;
+revoke all on sequence public.docs_history_hid_seq from anon, authenticated;
+
+-- 10) 함수는 로그인한 사람만 부를 수 있게
+revoke execute on function public.is_member(), public.is_owner() from anon, public;
+revoke execute on function public.handle_new_user(), public.docs_touch(), public.members_guard(), public.docs_log() from anon, authenticated, public;

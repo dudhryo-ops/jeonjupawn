@@ -3,6 +3,8 @@
    로그인·가입·승인 대기 화면과 직원 관리도 여기서 합니다. */
 (function () {
   'use strict';
+  // 다른 사이트 안에 몰래 끼워 넣어 누르게 하는 공격 차단
+  if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href } catch (e) {} return }
   const LS_CFG = 'daebu-supa-cfg';
   const CFG = Object.assign({}, window.DAEBU_CFG || {});
   try { const s = JSON.parse(localStorage.getItem(LS_CFG) || 'null'); if (s && s.url && !CFG.url) { CFG.url = s.url; CFG.key = s.key } } catch (e) {}
@@ -327,7 +329,9 @@
     box.innerHTML = `${own && wait.length ? `<p class="note" style="color:#c26a00;margin:6px 0 0"><b>승인을 기다리는 사람이 ${wait.length}명 있어요.</b> 아는 사람인지 확인하고 승인하세요.</p>` : ''}
       <ul class="memL">${(own ? list : list.filter(m => m.active)).map(row).join('')}</ul>
       ${own ? '<p class="note">직원은 이 장부 주소를 열고 <b>처음 쓰시나요? 가입하기</b>로 가입합니다. 가입하면 여기에 "승인 대기"로 나타나고, 승인해야 장부를 볼 수 있어요. 그만둔 직원은 <b>사용 중지</b>를 누르면 바로 막힙니다.</p>' : ''}
-      <div class="bar" style="margin-top:10px"><button id="memPw">내 비밀번호 바꾸기</button><button id="memOut">이 기기에서 로그아웃</button></div><p class="note" id="memMsg"></p>`;
+      <div class="bar" style="margin-top:10px">${own ? '<button id="memHist">수정·삭제 기록</button>' : ''}<button id="memPw">내 비밀번호 바꾸기</button><button id="memOut">이 기기에서 로그아웃</button></div><p class="note" id="memMsg"></p><div id="memHistBox"></div>
+      <p class="note">${LOCK_MIN}분 동안 쓰지 않으면 화면이 잠기고, 비밀번호를 넣어야 다시 열립니다.</p>`;
+    box.querySelector('#memHist')?.addEventListener('click', () => showHistory(box.querySelector('#memHistBox')));
     box.querySelector('#memOut').onclick = () => { if (confirmLike('이 기기에서 로그아웃할까요?')) signOut() };
     box.querySelector('#memPw').onclick = showNewPassword;
     box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => memberAct(b.dataset.m, b.dataset.u, b));
@@ -369,6 +373,56 @@
     el.onclick = () => { location.hash = 'export'; el.remove(); setTimeout(() => document.getElementById('memBox')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300) };
   }
   new MutationObserver(() => { const b = document.getElementById('memBox'); if (b && !b.firstChild && myRow) renderMembers() }).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* ---------- 자리 비움 잠금 ---------- */
+  const LOCK_MIN = Math.max(5, +(CFG.lockMinutes || 30));
+  let lastAct = Date.now(), locked = false, lockFails = 0;
+  for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { if (!locked) lastAct = Date.now() }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle() });
+  function checkIdle() { if (started && !locked && Date.now() - lastAct > LOCK_MIN * 60000) lock() }
+  setInterval(checkIdle, 20000);
+  function lock() {
+    locked = true; lockFails = 0;
+    try { for (const d of document.querySelectorAll('dialog[open]')) d.close() } catch (e) {}
+    const g = gate(`<h1>잠겨 있어요</h1><p><b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${LOCK_MIN}분 동안 쓰지 않아 잠갔어요. 비밀번호를 넣으면 이어서 씁니다.</p>
+      <label>비밀번호<input id="sgP" type="password" autocomplete="current-password"></label>
+      <button id="sgGo">열기</button><button class="sub" id="sgOut">다른 사람으로 로그인</button><div class="msg" id="sgM"></div>`);
+    const M = g.querySelector('#sgM'), go = g.querySelector('#sgGo');
+    const un = async () => {
+      go.disabled = true; M.className = 'msg'; M.textContent = '';
+      const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: g.querySelector('#sgP').value });
+      if (!error) { locked = false; lastAct = Date.now(); closeGate(); return }
+      lockFails++; go.disabled = false; g.querySelector('#sgP').value = '';
+      if (lockFails >= 5) { signOut(); return }
+      M.textContent = koErr(error) + ` (${5 - lockFails}번 더 틀리면 로그아웃)`;
+    };
+    go.onclick = un; g.querySelector('#sgP').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) un() });
+    g.querySelector('#sgOut').onclick = signOut;
+  }
+
+  /* ---------- 변경 기록 (관리자) ---------- */
+  const COLN = { customers: '고객', loans: '대출', payments: '수납', notes: '상담', sales: '매도', settings: '회사 설정' };
+  function descOf(col, d) { d = d || {}; return [d.no, d.name, d.amount != null ? Number(d.amount).toLocaleString('ko-KR') + '원' : '', d.date || d.start || '', d.text ? String(d.text).slice(0, 20) : ''].filter(Boolean).join(' · ') }
+  async function showHistory(box) {
+    box.innerHTML = '<p class="note">불러오는 중…</p>';
+    const { data, error } = await sb.from('docs_history').select('hid,col,id,op,old_data,at,by_user').order('hid', { ascending: false }).limit(100);
+    if (error) { box.innerHTML = `<p class="note">기록을 불러오지 못했어요. (${esc(error.message)})</p>`; return }
+    if (!data.length) { box.innerHTML = '<p class="note">아직 수정·삭제 기록이 없어요.</p>'; return }
+    box.innerHTML = '<ul class="memL">' + data.map(h => {
+      const when = new Date(h.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const who = members[h.by_user]?.name || '알 수 없음', del = h.op === 'DELETE' || h.old_data?.deleted;
+      const can = del && h.col !== 'settings' && !cache[h.col]?.[h.id];
+      return `<li><span class="nm">${esc(COLN[h.col] || h.col)} ${del ? '삭제' : '수정 전'}</span><span class="tag">${esc(who)} · ${esc(when)}</span><span class="acts">${can ? `<button data-h="${h.hid}">되살리기</button>` : ''}</span><span class="em">${esc(descOf(h.col, h.old_data))}</span></li>`;
+    }).join('') + '</ul><p class="note">최근 100건입니다. 지워진 자료는 "되살리기"로 그대로 돌려놓을 수 있어요.</p>';
+    box.querySelectorAll('button[data-h]').forEach(b => b.onclick = async () => {
+      const h = data.find(x => String(x.hid) === b.dataset.h); if (!h) return;
+      if (!confirmLike('이 자료를 되살릴까요?')) return;
+      b.disabled = true;
+      const d = clone(h.old_data); delete d.deleted;
+      try { await queueSet(h.col, h.id, d); applyRow({ col: h.col, id: h.id, data: d, updated_at: new Date(0).toISOString() }); emit([h.col]); b.replaceWith(Object.assign(document.createElement('span'), { className: 'tag', textContent: '되살림' })) }
+      catch (e) { b.disabled = false; alert('되살리지 못했어요: ' + e.message) }
+    });
+  }
 
   /* ---------- 시작 ---------- */
   let resolveReady; const ready = new Promise(r => resolveReady = r);
