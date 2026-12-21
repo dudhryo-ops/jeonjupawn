@@ -1011,13 +1011,14 @@ function freeState(L,pays){
   const mi=+L.rate?Math.round(bal*L.rate/1200):0,st=L.start||td;
   /* 이자를 낸 기간의 끝(이 날까지 이자 받음): 선이자로 첫 이자일까지, 이자를 받을 때마다 받은 달 수만큼 늘어남 */
   /* 다음 이자일을 직접 고친 대출은 그 날짜부터 매달 같은 날이 이자일 */
-  /* 엑셀에서 옮겨 온 대출은 장부의 최종이자일을 기준으로 매달 같은 날 (장부에 적힌 대로) */
-  const B=L.ptSet||L.lastInt||'',D=B?(k=>addMonths(B,k)):(k=>dueK(st,k)),IX=x=>B?dueIdxBy(D,B,x):dueIdx(st,x);
-  let pi=L.ptSet?0:1;
+  /* 이자일은 항상 대출일 기준. 다음 이자일을 직접 고친 대출만 그 날짜부터 매달 같은 날.
+     엑셀의 최종이자일은 '그 날과 가장 가까운 이자일까지 냈다'로만 봄 */
+  const B=L.ptSet||'',D=B?(k=>addMonths(B,k)):(k=>dueK(st,k)),IX=x=>B?dueIdxBy(D,B,x):dueIdx(st,x);
+  let pi=B?0:1;if(L.lastInt&&!B)pi=Math.max(pi,dueIdx(st,L.lastInt)+1);
   let rb=P-(+L.repaid||0); /* 그 입금 때의 남은 원금으로 한 달 이자를 계산해 몇 달 치인지 셈 */
   for(const p of [...pays].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)){const v=pInt(p),mAt=+L.rate?Math.round(Math.max(0,rb)*L.rate/1200):0;rb-=pPrin(p);if(!(v>0))continue;
     if(L.ptSet?(p.createdAt||'')<=(L.ptAt||''):(L.lastInt&&p.date<=L.lastInt))continue;
-    const n=mAt>0?Math.max(1,Math.round(v/mAt)):1;pi=!B&&IX(p.date)===0?Math.max(pi,n):pi+n}
+    const n=mAt>0?Math.max(1,Math.round(v/mAt)):1;pi=!B&&!L.lastInt&&IX(p.date)===0?Math.max(pi,n):pi+n}
   const paidThru=D(pi);
   const base0={rows:[],paid,bal,overAmt:0,overDays:0,overInt:0,next:null,dueToday:0,due:false,extra:0,payoff:bal,free:true,last,paidThru,mi};
   if(L.closedAt||bal<=0)return{...base0,bal:0,payoff:0,status:L.writtenOff?'상각':'완제'};
@@ -1263,7 +1264,7 @@ function metrics0(st){
   for(const x of Object.values(S.sales)){if(x.sell===''||x.sell==null||!x.sellDate)continue;M(x.sellDate.slice(0,7)).sale+=(+x.sell||0)-(+x.buy||0)}
   // 이번 달 회수율: 이번 달 납입일이 있는 회차의 청구액 대비 받은 금액
   let dueM=0,gotM=0;
-  for(const L of act){const s=st[L.id];if(s.free){if(s.mi&&L.start){const[y,mm]=ym.split('-').map(Number),k0=(y-+L.start.slice(0,4))*12+(mm-+L.start.slice(5,7));const B=L.ptSet||L.lastInt||'';let due=B?addMonths(B,(y-+B.slice(0,4))*12+(mm-+B.slice(5,7))):dueK(L.start,Math.max(1,k0));if(!B&&!due.startsWith(ym))due=dueK(L.start,k0+1);if(due.startsWith(ym)&&due<=td&&L.start<due){dueM+=s.mi;if((s.paidThru||'')>due)gotM+=s.mi}}}else for(const r of s.rows)if(r.due.startsWith(ym)&&r.due<=td){dueM+=r.t;gotM+=r.ci+r.cp}}
+  for(const L of act){const s=st[L.id];if(s.free){if(s.mi&&L.start){const[y,mm]=ym.split('-').map(Number),k0=(y-+L.start.slice(0,4))*12+(mm-+L.start.slice(5,7));const B=L.ptSet||'';let due=B?addMonths(B,(y-+B.slice(0,4))*12+(mm-+B.slice(5,7))):dueK(L.start,Math.max(1,k0));if(!B&&!due.startsWith(ym))due=dueK(L.start,k0+1);if(due.startsWith(ym)&&due<=td&&L.start<due){dueM+=s.mi;if((s.paidThru||'')>due)gotM+=s.mi}}}else for(const r of s.rows)if(r.due.startsWith(ym)&&r.due<=td){dueM+=r.t;gotM+=r.ci+r.cp}}
   for(const L of loans){const s=st[L.id];if(s.status==='완제'&&!s.free)for(const r of s.rows)if(r.due.startsWith(ym)&&r.due<=td){dueM+=r.t;gotM+=r.t}}
   const aging=BUCKETS.map(b=>({b,n:0,bal:0,amt:0}));
   for(const L of ol){const i=BUCKETS.indexOf(bucket(st[L.id].overDays));if(i>=0){aging[i].n++;aging[i].bal+=st[L.id].bal;aging[i].amt+=st[L.id].overAmt}}
