@@ -657,6 +657,7 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
     <label class="full" style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input id="paClose" type="checkbox" style="width:22px;min-height:22px;margin:0"> 이 입금으로 완제 처리 (중도상환 포함)</label>
   </div>
   <p class="note" id="paNote"></p>
+  <div class="warn" id="paDup" hidden role="alertdialog" aria-live="assertive" style="margin-top:12px"><b id="paDupT"></b><div class="bar" style="margin:10px 0 0"><button type="button" class="pri" id="paDupYes">따로 받은 돈 맞아요, 저장</button><button type="button" id="paDupNo">취소</button></div></div>
   <div class="dlgbar"><button class="pri" type="button" data-submit>수납 저장</button></div>
 </form></dialog>
 
@@ -1677,10 +1678,13 @@ function payLock(id){
 }
 function paySum(){$('paSum').textContent=won(numv($('paP').value)+numv($('paI').value))}
 let payNC='';
+$('paDupYes').addEventListener('click',()=>{$('fPay').dataset.dupp=1;$('paDup').hidden=true;$('fPay').requestSubmit()});
+$('paDupNo').addEventListener('click',()=>{$('paDup').hidden=true;delete $('fPay').dataset.dupp;toast('저장하지 않았습니다.')});
+for(const i of['paP','paI','paD','paLoan'])$(i).addEventListener('input',()=>{$('paDup').hidden=true;delete $('fPay').dataset.dupp});
 function openPay(loanId,payoff,edit,nc){
   if(loanId&&!S.loans[loanId]){toast('이 대출은 방금 다른 사람이 지웠습니다.');return}
   payNC=nc||edit?.nc||'';$('dPay').classList.toggle('ncMode',!!payNC);
-  editPay=edit?{...edit}:null;delete $('fPay').dataset.clash;delete $('fPay').dataset.dupp;
+  editPay=edit?{...edit}:null;delete $('fPay').dataset.clash;delete $('fPay').dataset.dupp;$('paDup').hidden=true;
   const STs=states();payList=Object.values(S.loans).filter(L=>STs[L.id]?.status!=='완제'||L.id===loanId).sort((a,b)=>custName(a.customerId).localeCompare(custName(b.customerId),'ko'));
   if(!payList.length){toast('진행 중인 대출이 없습니다.');return}
   $('dPayT').textContent=payNC==='감면'?(edit?'감면 수정':'원금·이자 감면'):edit?'수납 수정':payoff?'완제·중도상환':'수납 입력';
@@ -1712,8 +1716,10 @@ $('fPay').addEventListener('submit',async e=>{e.preventDefault();
   if(!p.loanId){toast('누구의 수납인지 먼저 이름을 찾아 고르세요.');$('paQ').focus();return}
   if(!p.amount){toast('원금이나 이자를 적어 주세요.');return}
   if(!S.loans[p.loanId]){toast('이 대출은 방금 다른 사람이 지워서 저장하지 않았습니다.');return}
-  if(!editPay&&!payNC){const dup=(payIndex()[p.loanId]||[]).find(x=>x.date===p.date&&(+x.amount||0)===p.amount);
-    if(dup&&!$('fPay').dataset.dupp){$('fPay').dataset.dupp=1;toast(`${by(dup.createdBy)||'누군가'}님이 ${dup.createdAt?locT(dup.createdAt).slice(11)+'에 ':''}같은 날 같은 금액(${won(p.amount)})을 이미 넣었습니다. 따로 받은 돈이면 한 번 더 누르세요.`);return}}
+  if(!editPay&&!payNC){const dup=(payIndex()[p.loanId]||[]).find(x=>x.date===p.date&&((+x.amount||0)===p.amount||(int>0&&pInt(x)===int)));
+    /* 같은 날 같은 금액(또는 같은 이자)이 이미 있으면 저장 전에 한 번 물어봄 */
+    if(dup&&!$('fPay').dataset.dupp){$('paDupT').textContent=`${custName(S.loans[p.loanId]?.customerId)} 대출에 ${p.date} ${pInt(dup)===int&&int>0?`이자 ${won(int)}`:won(p.amount)} 입금이 이미 있습니다${dup.createdBy?` (${by(dup.createdBy)}${dup.createdAt?' · '+locT(dup.createdAt).slice(11):''} 입력)`:''}. 같은 돈을 두 번 넣는 게 아닌지 확인해 주세요.`;$('paDup').hidden=false;$('paDup').scrollIntoView({block:'center',behavior:'smooth'});$('paDupYes').focus();return}}
+  $('paDup').hidden=true;
   if(editPay){const pk=p.kind;p=mergeEdit('payments',editPay,p,$('fPay'));if(!p)return;if(pk===undefined)delete p.kind}
   const L0=S.loans[p.loanId],bal=loanState({...L0,closedAt:'',writtenOff:''},(payIndex()[p.loanId]||[]).filter(x=>x.id!==p.id)).bal; /* 완제된 대출도 이 입금을 뺀 실제 잔액으로 비교 */
   if(prin>bal&&!(editPay&&pPrin(editPay)===prin)&&!$('fPay').dataset.ok){$('fPay').dataset.ok=1;toast(`원금 ${won(prin)}이 남은 잔액 ${won(bal)}보다 많습니다. 맞으면 한 번 더 누르세요.`);return}
