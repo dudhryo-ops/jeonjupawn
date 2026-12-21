@@ -984,18 +984,28 @@ function piUpd(o,n){if(!PI)return;if(o){const a=PI[o.loanId];if(a){const b=a.fil
 function loanIndex(){return cached('li',()=>{const m={};for(const L of Object.values(S.loans))(m[L.customerId]||=[]).push(L);return m})}
 const tel1=t=>{const m=String(t||'').match(/0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}/);return m?m[0].replace(/\D/g,''):''};
 function dupIndex(){return cached('dup',()=>{const g={};for(const c of Object.values(S.customers)){const k=tel1(c.tel);if(k)(g[k]||=[]).push(c)}const out={};for(const k in g)if(g[k].length>1)out[k]=g[k];return out})}
+/* 같은 이름인데 번호·생년월일이 비슷한 고객 묶음 (엑셀 끌어 채우기로 번호가 1씩 바뀐 경우 등) */
+const nmKey=s=>String(s||'').replace(/\s|\(.*?\)/g,'');
+function likeSame(a,b){const ta=tel1(a.tel),tb=tel1(b.tel);if(!ta||!tb)return true;if(a.birth&&b.birth&&a.birth===b.birth)return true;
+  if(ta.length===tb.length){let d=0;for(let i=0;i<ta.length;i++)if(ta[i]!==tb[i])d++;if(d<=2)return true}
+  return !!(a.birth&&b.birth&&Math.abs(days(a.birth,b.birth))<=7&&ta.slice(0,7)===tb.slice(0,7))}
+function simIndex(){return cached('sim',()=>{const g={};for(const c of Object.values(S.customers)){const k=nmKey(c.name);if(k)(g[k]||=[]).push(c)}
+  const out={},of={};for(const k in g){const cs=g[k];if(cs.length<2)continue;const par=cs.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+    for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++)if(likeSame(cs[i],cs[j]))par[f(i)]=f(j);
+    const grp={};cs.forEach((c,i)=>(grp[f(i)]||=[]).push(c));for(const r in grp)if(grp[r].length>1){const key=k+'#'+r;out[key]=grp[r];for(const c of grp[r])of[c.id]=key}}
+  return {g:out,of}})}
 const addMemo=(m,t)=>{const parts=String(m||'').split(' / ').map(x=>x.trim()).filter(Boolean);for(const x of String(t||'').split(' / ').map(x=>x.trim()).filter(Boolean))if(!parts.includes(x))parts.push(x);return parts.join(' / ')};
 /* 같은 번호 고객을 하나로: 대출·상담을 옮기고, 원래 이름은 대출 메모와 대표 고객 메모에 남김 */
-async function mergeInto(pid){
-  const P=S.customers[pid];if(!P)return;const others=(dupIndex()[tel1(P.tel)]||[]).filter(c=>c.id!==pid);if(!others.length)return;
+async function mergeInto(pid,ids){
+  const P=S.customers[pid];if(!P)return;const others=(ids?ids.map(i=>S.customers[i]).filter(Boolean):(dupIndex()[tel1(P.tel)]||[])).filter(c=>c.id!==pid);if(!others.length)return;
   const LI=loanIndex(),NI=noteIndex(),undo={c:[{...P}],l:[],n:[]};
   for(const o of others){undo.c.push({...o});
     for(const L of LI[o.id]||[]){undo.l.push({...L});await put('loans',{...L,customerId:pid,memo:o.name!==P.name?addMemo(L.memo,'원래 고객 이름: '+o.name):L.memo})}
     for(const n of NI[o.id]||[]){undo.n.push({...n});await put('notes',{...n,customerId:pid})}}
   const nm=[...new Set(others.map(o=>o.name).filter(x=>x&&x!==P.name))];let memo=P.memo||'';
-  if(nm.length)memo=addMemo(memo,'합친 이름: '+nm.join(', '));for(const o of others)if(o.memo)memo=addMemo(memo,o.memo);
+  if(nm.length)memo=addMemo(memo,'합친 이름: '+nm.join(', '));const tl=[...new Set(others.map(o=>o.tel).filter(x=>x&&tel1(x)!==tel1(P.tel)))];if(tl.length)memo=addMemo(memo,'다른 번호: '+tl.join(', '));for(const o of others)if(o.memo)memo=addMemo(memo,o.memo);
   const w=[P,...others].filter(c=>c.warn);
-  await put('customers',{...P,memo,birth:P.birth||others.map(o=>o.birth).find(Boolean)||'',addr:P.addr||others.map(o=>o.addr).find(Boolean)||'',job:P.job||others.map(o=>o.job).find(Boolean)||'',warn:w.length>0,warnT:w.map(c=>c.warnT).filter(Boolean).join(' / ')});
+  await put('customers',{...P,memo,tel:P.tel||others.map(o=>o.tel).find(Boolean)||'',birth:P.birth||others.map(o=>o.birth).find(Boolean)||'',addr:P.addr||others.map(o=>o.addr).find(Boolean)||'',job:P.job||others.map(o=>o.job).find(Boolean)||'',warn:w.length>0,warnT:w.map(c=>c.warnT).filter(Boolean).join(' / ')});
   for(const o of others)await del('customers',o.id);
   return async()=>{for(const c of undo.c)await put('customers',c);for(const L of undo.l)await put('loans',L);for(const n of undo.n)await put('notes',n)}}
 function noteIndex(){return cached('ni',()=>{const m={};for(const n of Object.values(S.notes))(m[n.customerId]||=[]).push(n);for(const k in m)m[k].sort((a,b)=>a.at<b.at?1:-1);return m})}
@@ -1370,10 +1380,10 @@ function draw(){for(const a of document.querySelectorAll('a[href="#sales"]'))a.h
   const cf=$('cf').value.trim().toLowerCase();
   const LI=loanIndex(),cinfo=Object.values(S.customers).map(c=>{const ls=LI[c.id]||[];const bal=ls.reduce((s,L)=>s+st[L.id].bal,0);const over=ls.some(L=>st[L.id].status==='연체');const live=ls.some(L=>st[L.id].status==='진행'||st[L.id].status==='연체'),chk=ls.some(L=>st[L.id].status==='확인필요');return{c,ls,bal,s:over?'연체':live?'대출중':chk?'확인필요':'없음'}});
   const CS=[['','전체'],['대출중','대출중'],['연체','연체'],['확인필요','확인필요'],['없음','대출 없음']];
-  const DUP=dupIndex(),dupIds=new Set(Object.values(DUP).flat().map(c=>c.id));
-  $('cPills').innerHTML=CS.map(([k,l])=>{const n=k?cinfo.filter(x=>x.s===k).length:cinfo.length;return k==='확인필요'&&!n?'':`<button class="pill ${custSt===k?'on':''}" data-cst="${k}">${l} <b>${n}</b></button>`}).join('')+(dupIds.size?`<button class="pill ${custSt==='dup'?'on':''}" data-cst="dup">같은 번호 <b>${Object.keys(DUP).length}묶음</b></button>`:'');
+  const DUP=dupIndex(),dupIds=new Set(Object.values(DUP).flat().map(c=>c.id)),SIM=simIndex();
+  $('cPills').innerHTML=CS.map(([k,l])=>{const n=k?cinfo.filter(x=>x.s===k).length:cinfo.length;return k==='확인필요'&&!n?'':`<button class="pill ${custSt===k?'on':''}" data-cst="${k}">${l} <b>${n}</b></button>`}).join('')+(dupIds.size?`<button class="pill ${custSt==='dup'?'on':''}" data-cst="dup">같은 번호 <b>${Object.keys(DUP).length}묶음</b></button>`:'')+(Object.keys(SIM.g).length?`<button class="pill ${custSt==='sim'?'on':''}" data-cst="sim">같은 사람 의심 <b>${Object.keys(SIM.g).length}묶음</b></button>`:'');
   $('cSub').textContent=`등록 ${cinfo.length}명`;
-  const custs=cinfo.filter(x=>(!custSt||(custSt==='dup'?dupIds.has(x.c.id):x.s===custSt))&&(!cf||has([x.c.name,x.c.tel,x.c.memo,x.c.job].join(' '),cf))).sort((a,b)=>custSt==='dup'?(tel1(a.c.tel)<tel1(b.c.tel)?-1:tel1(a.c.tel)>tel1(b.c.tel)?1:0):b.bal-a.bal||(a.c.name||'').localeCompare(b.c.name||'','ko'));
+  const custs=cinfo.filter(x=>(!custSt||(custSt==='dup'?dupIds.has(x.c.id):custSt==='sim'?!!SIM.of[x.c.id]:x.s===custSt))&&(!cf||has([x.c.name,x.c.tel,x.c.memo,x.c.job].join(' '),cf))).sort((a,b)=>custSt==='sim'?((SIM.of[a.c.id]||'')<(SIM.of[b.c.id]||'')?-1:(SIM.of[a.c.id]||'')>(SIM.of[b.c.id]||'')?1:0):custSt==='dup'?(tel1(a.c.tel)<tel1(b.c.tel)?-1:tel1(a.c.tel)>tel1(b.c.tel)?1:0):b.bal-a.bal||(a.c.name||'').localeCompare(b.c.name||'','ko'));
   $('custBody').innerHTML=custs.length?custs.slice(0,500).map(({c,ls,bal,s})=>{const n=lastNote(c.id);return`<tr class="click" data-cust="${esc(c.id)}"><td><b>${esc(c.name)}</b>${wTag(c)}</td><td class="num">${esc(c.tel)}</td><td class="r">${ls.length}건</td><td class="r num"><b>${won(bal)}</b></td><td>${s==='연체'?'<span class="tag bad">연체</span>':s==='대출중'?'<span class="tag acc">대출중</span>':s==='확인필요'?'<span class="tag amb">확인필요</span>':'<span class="tag">없음</span>'}</td><td class="note">${n?esc(md(n.at)+' '+n.text):''}</td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${cf||custSt?'맞는 고객이 없습니다.':'아직 등록된 고객이 없습니다. 고객 등록부터 해 보세요.'}</td></tr>`;
 
   }
@@ -1512,6 +1522,7 @@ function showCust(id){pushV('c',id);viewing=()=>{
   <div class="strip"><div><span>대출잔액</span><b class="num">${won(bal)}</b></div><div><span>진행 대출</span><b>${sts.filter(([,x])=>x.status==='진행'||x.status==='연체').length}건</b></div><div><span>누적 수납</span><b class="num">${short(paid)}원</b></div><div><span>연체</span><b class="num" ${over.length?'style="color:var(--bad)"':''}>${over.length?won(over.reduce((s,[,x])=>s+x.overAmt,0)):'없음'}</b></div></div>
   <div class="bar"><button class="pri" data-newloan="${esc(id)}">대출 등록</button><button data-editcust="${esc(id)}">정보 수정</button>${owner&&!ls.length?`<button class="del" data-delcust="${esc(id)}">고객 삭제</button>`:''}</div>
   ${(()=>{const g=(dupIndex()[tel1(c.tel)]||[]).filter(x=>x.id!==id);if(!g.length)return'';const LI=loanIndex();return`<div class="warn" style="background:var(--ambbg);color:var(--amb);margin-top:12px"><b>같은 번호를 쓰는 고객 ${g.length}명</b>: ${g.map(x=>`<a href="#" data-cust="${esc(x.id)}">${esc(x.name)}</a> (대출 ${(LI[x.id]||[]).length}건)`).join(', ')}<br>${owner?`<button class="sm" style="margin-top:8px" data-mergec="${esc(id)}">이 고객(${esc(c.name)})으로 모두 합치기</button> <span class="note">대출·상담이 옮겨지고 원래 이름은 메모에 남습니다.</span>`:'관리자가 합칠 수 있습니다.'}</div>`})()}
+  ${(()=>{const SI=simIndex(),key=SI.of[id];if(!key)return'';const g=SI.g[key].filter(x=>x.id!==id&&!(dupIndex()[tel1(c.tel)]||[]).some(y=>y.id===x.id));if(!g.length)return'';const LI=loanIndex();return`<div class="warn" style="background:var(--ambbg);color:var(--amb);margin-top:12px"><b>같은 사람으로 보이는 고객 ${g.length}명</b> (이름이 같고 번호·생년월일이 비슷함)<br>${g.map(x=>`<a href="#" data-cust="${esc(x.id)}">${esc(x.name)}</a> ${esc(x.tel||'번호 없음')}${x.birth?' · '+esc(x.birth):''} · 대출 ${(LI[x.id]||[]).length}건`).join('<br>')}<br>${owner?`<button class="sm" style="margin-top:8px" data-mergen="${esc(id)}">이 고객(${esc(c.tel||c.name)})으로 합치기</button> <span class="note">대출·상담이 이 고객으로 옮겨지고, 다른 번호는 메모에 남습니다. 합친 직후 되돌릴 수 있습니다.</span>`:'관리자가 합칠 수 있습니다.'}</div>`})()}
   <h4 class="sec">상담·약속 기록</h4>
   <div class="form"><label class="full">통화·방문 내용<input id="nText" placeholder="예: 25일까지 입금 약속"></label><label>다음 연락일·약속일<input id="nNext" type="date"></label><label>약속 금액(원)<input id="nPro" type="text" inputmode="numeric" placeholder="약속이면 입력"></label><label>연락 방법<select id="nCh"><option>전화</option><option>방문</option><option>문자·카톡</option><option>고객이 먼저 연락</option><option>메모만</option></select></label><div style="align-self:end"><button class="pri" data-addnote="${esc(id)}">기록 남기기</button></div></div>
   <ul class="list">${ns.map(n=>`<li><div class="main">${proTag(promiseState(n))}${n.ch?` <span class="tag">${esc(n.ch)}</span>`:n.kind==='call'?' <span class="tag">전화</span>':''} ${esc(n.text)}<div class="sub">${esc(dot(locT(n.at),by(n.createdBy),n.next&&(n.promise?'약속일 ':'재연락 ')+n.next,n.promise&&won(n.promise)))}</div></div>${canDel(n)?`<button class="sm del" data-delnote="${esc(n.id)}">삭제</button>`:''}</li>`).join('')||'<li class="empty">기록이 없습니다.</li>'}</ul>
@@ -1897,7 +1908,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('hits').
 /* ---------- 클릭 처리 ---------- */
 document.addEventListener('click',async e=>{
   if(e.target.closest&&e.target.closest('.sheetGhost'))return;
-  const t=e.target.closest('[data-act],[data-cust],[data-loan],[data-pay],[data-editpay],[data-close],[data-editcust],[data-newloan],[data-addnote],[data-delpay],[data-delloan],[data-delcust],[data-delnote],[data-editloan],[data-payoff],[data-reopen],[data-sale],[data-todo],[data-cst],[data-lst],[data-ob],[data-pp],[data-pw],[data-aw],[data-rcpt],[data-zoom],[data-waive],[data-refi],[data-wo],[data-mergec],[data-preset],[data-msg],[data-spec],[data-ext],[data-cert],[data-ret],[data-unret],[data-forfeit],[data-tkt],[data-apfill],[data-contract],[data-cdone],[data-lawgo]');
+  const t=e.target.closest('[data-act],[data-cust],[data-loan],[data-pay],[data-editpay],[data-close],[data-editcust],[data-newloan],[data-addnote],[data-delpay],[data-delloan],[data-delcust],[data-delnote],[data-editloan],[data-payoff],[data-reopen],[data-sale],[data-todo],[data-cst],[data-lst],[data-ob],[data-pp],[data-pw],[data-aw],[data-rcpt],[data-zoom],[data-waive],[data-refi],[data-wo],[data-mergec],[data-mergen],[data-preset],[data-msg],[data-spec],[data-ext],[data-cert],[data-ret],[data-unret],[data-forfeit],[data-tkt],[data-apfill],[data-contract],[data-cdone],[data-lawgo]');
   if(!t){const a=e.target.closest('#dMore a');if(a)$('dMore').close();return}
   const d=t.dataset;
   if(d.close!==undefined){t.closest('dialog').close();return}
@@ -1945,6 +1956,7 @@ document.addEventListener('click',async e=>{
   if(d.reopen)return confirmDel('완제·상각을 취소하고 다시 진행 중으로 돌릴까요?',async()=>{const L={...S.loans[d.reopen]};for(const k of['closedAt','writtenOff','woAmt','refinancedTo'])delete L[k];await put('loans',L)},d.reopen);
   if(d.waive)return openPay(d.waive,false,null,'감면');
   if(d.refi){const L=S.loans[d.refi],st=loanState(L);$('dView').close();return openLoan({_refi:L.id,customerId:L.customerId,principal:st.bal,rate:L.rate,orate:L.orate,method:L.method,term:L.term,collateral:L.collateral,kind:L.kind,guar:L.guar,box:L.box,appr:L.appr,memo:`대환: 이전 대출 ${L.no}`})}
+  if(d.mergen){const c=S.customers[d.mergen],SI=simIndex(),ids=(SI.g[SI.of[d.mergen]]||[]).map(x=>x.id).filter(x=>x!==d.mergen);return confirmDel(`${c.name}님 ${ids.length+1}명을 ${c.tel||'이 고객'} 한 사람으로 합칠까요?`,async()=>{const u=await mergeInto(d.mergen,ids);return u},d.mergen,'합쳤습니다. 대출과 상담이 한 고객으로 모였습니다.')}
   if(d.mergec){const c=S.customers[d.mergec];return confirmDel(`같은 번호 고객을 ${c.name}님으로 합칠까요?`,async()=>{const u=await mergeInto(d.mergec);return u},d.mergec,'합쳤습니다. 대출과 상담이 한 고객으로 모였습니다.')}
   if(d.wo){const L=S.loans[d.wo],st=loanState(L);return confirmDel(`잔액 ${won(st.bal)}을 못 받을 돈(대손)으로 처리할까요?`,async()=>{const o={...L};await put('loans',{...L,closedAt:today(),writtenOff:today(),woAmt:st.bal});return()=>put('loans',o)},d.wo)}
   if(d.cust)return showCust(d.cust);
