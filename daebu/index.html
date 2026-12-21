@@ -1165,7 +1165,7 @@ function backLabel(){$('backBtn').classList.toggle('dim',hist.length<2&&(hist[0]
 /* 뒤로가기 하나로: 검색결과 → 맨 위 창(상세는 이전 상세) → 이전 화면 → 대시보드 */
 const openOrder=[];let guardOn=false,skipPop=false,curHash=location.hash;
 const topDialog=()=>{for(let i=openOrder.length-1;i>=0;i--)if(openOrder[i].open)return openOrder[i];return null};
-function arm(){if(guardOn)return;try{history.pushState({daebu:1},'');guardOn=true}catch(e){}}
+function arm(){if(history.state&&history.state.daebu)return;try{history.pushState({daebu:1},'');guardOn=true}catch(e){}} /* 뒤로가기용 기록이 맨 위에 있으면 다시 넣지 않음 */
 function goBack(pop){
   if(!pop&&!$('hits').hidden){$('hits').hidden=true;$('q').blur();return true}
   const open=topDialog();
@@ -1178,10 +1178,10 @@ $('sync').addEventListener('click',()=>{if(failed.length)retryFailed();else toas
 {const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);if(this.tabIndex<0||!this.hasAttribute('tabindex'))this.tabIndex=-1;if(document.activeElement?.closest('.mtop,.dtop')||document.activeElement===this.querySelector('#vBody'))this.focus({preventScroll:true});const i=openOrder.indexOf(this);if(i>=0)openOrder.splice(i,1);openOrder.push(this);arm()}}
 document.addEventListener('close',e=>{const i=openOrder.indexOf(e.target);if(i>=0)openOrder.splice(i,1);
   /* 창을 버튼으로 닫으면 뒤로가기용으로 넣어 둔 기록도 지움: 그래야 다음 뒤로가기가 엉뚱한 화면으로 가지 않음 */
-  const h=location.hash;setTimeout(()=>{if(!guardOn||topDialog())return;guardOn=false;if(location.hash!==h)return;skipPop=true;history.back()},0)},true);
+  setTimeout(()=>{if(topDialog()||skipPop)return;guardOn=false;if(!(history.state&&history.state.daebu))return;skipPop=true;history.back()},0)},true);
 /* 기기·브라우저 뒤로: 창이 열려 있으면 그 창부터, 아니면 이전 화면 */
 addEventListener('popstate',()=>{
-  if(skipPop){skipPop=false;return}
+  if(skipPop){skipPop=false;if(topDialog())arm();return}
   if(location.hash!==curHash)return; /* 화면 이동은 hashchange가 처리 */
   guardOn=false;
   if(topDialog()){goBack(true);if(topDialog())arm()}
