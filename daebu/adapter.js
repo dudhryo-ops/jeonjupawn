@@ -75,7 +75,7 @@
     if (/email.*not.*confirm/i.test(m + c)) return '가입 확인 메일의 링크를 먼저 눌러 주세요.';
     if (/rate.?limit|too many|429/i.test(m + c)) return '잠시 뒤에 다시 해 주세요.';
     if (/invalid.*email|email_address_invalid/i.test(m + c)) return '이메일 주소를 다시 확인해 주세요.';
-    if (/mfa_verification_failed|Invalid TOTP|invalid.*code/i.test(m + c)) return '인증 번호가 맞지 않아요. 인증 앱의 지금 번호를 넣어 주세요.';
+    if (/mfa_verification_failed|Invalid TOTP/i.test(m + c)) return '인증 번호가 맞지 않아요. 인증 앱의 지금 번호를 넣어 주세요. (폰 시간이 "자동"인지도 확인)';
     if (/challenge.*expired|mfa_challenge_expired/i.test(m + c)) return '시간이 지났어요. 새 번호로 다시 넣어 주세요.';
     if (/fetch|network|Failed to fetch|Load failed/i.test(m)) return '인터넷 연결을 확인해 주세요.';
     return '문제가 생겼어요: ' + m;
@@ -469,11 +469,19 @@
     if (/^\s*<svg/i.test(q)) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q);
     return q;
   }
-  async function showMfaEnroll() {
+  // 인증 앱에 다녀오는 사이 화면이 새로 열려도 같은 키를 계속 쓰도록, 등록을 마칠 때까지 이 기기에 잠시 보관
+  const pendKey = () => 'daebu-mfa-pending-' + session.user.id;
+  async function showMfaEnroll(fresh) {
     const { all } = await verifiedFactor();
-    for (const f of all) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
-    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: '대부장부 ' + new Date().toISOString().slice(0, 16), issuer: '대부장부' });
-    if (error) throw error;
+    let data = null;
+    try { const p = JSON.parse(localStorage.getItem(pendKey()) || 'null'); if (!fresh && p && all.some(f => f.id === p.id && f.status !== 'verified')) data = p } catch (e) {}
+    if (!data) {
+      for (const f of all) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: '대부장부 ' + new Date().toISOString().slice(0, 16), issuer: '대부장부' });
+      if (r.error) throw r.error;
+      data = { id: r.data.id, totp: { qr_code: r.data.totp.qr_code, secret: r.data.totp.secret, uri: r.data.totp.uri } };
+      try { localStorage.setItem(pendKey(), JSON.stringify(data)) } catch (e) {}
+    }
     const g = gate(`<h1>2단계 인증 등록</h1><p>비밀번호가 새어 나가도 내 휴대폰이 없으면 아무도 못 들어오게 합니다. 처음 한 번만 하면 돼요.</p>
       <ol><li>휴대폰에 <b>Google Authenticator</b>(또는 Microsoft Authenticator) 앱을 설치합니다.</li>
       <li>앱에서 <b>+</b> → <b>QR 코드 스캔</b>으로 아래 그림을 찍습니다.<br>이 휴대폰으로 보고 있다면 <b>설정 키 입력</b>을 골라 아래 키를 넣으세요.</li>
@@ -482,11 +490,15 @@
       <a class="sub" href="${esc(data.totp.uri)}" style="display:block;text-align:center;color:#3182f6;font-weight:600;margin:4px 0 8px">이 휴대폰의 인증 앱에서 바로 열기</a>
       <label>설정 키 (종이에 적어 금고에 보관하면 휴대폰을 잃어도 복구할 수 있어요)<div class="key">${esc(String(data.totp.secret).replace(/(.{4})/g, '$1 ').trim())}</div></label>
       <label>인증 앱의 6자리 번호<input id="sgC" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
-      <button id="sgGo">등록 완료</button><button class="sub" id="sgOut">로그아웃</button><div class="msg" id="sgM"></div>`);
+      <button id="sgGo">등록 완료</button><div class="msg" id="sgM"></div>
+      <p style="font-size:13px;margin:12px 0 0">번호가 계속 안 맞으면: 인증 앱에서 '대부장부'를 모두 지우고, 아래 <b>새 키로 다시 시작</b>을 누른 뒤 다시 추가하세요.</p>
+      <button class="sub" id="sgNew">새 키로 다시 시작</button><button class="sub" id="sgOut">로그아웃</button>`);
     g.querySelector('#sgOut').onclick = signOut;
+    g.querySelector('#sgNew').onclick = () => { inFlight = true; showMfaEnroll(true).catch(e => showFatal(koErr(e))).finally(() => { inFlight = false }) };
     codeInput(g, async code => {
       const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code });
       if (error) throw error;
+      try { localStorage.removeItem(pendKey()) } catch (e) {}
       inFlight = false; afterSignIn();
     });
   }
