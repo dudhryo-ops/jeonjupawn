@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /daebu/
 Sitemap: https://jeonjupawn.co.kr/sitemap.xml
