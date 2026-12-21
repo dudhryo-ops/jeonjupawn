@@ -41,6 +41,8 @@
 #sbGate button:disabled{opacity:.5}
 #sbGate .msg{min-height:22px;margin-top:12px;font-size:14px;color:#f04452;line-height:1.5}#sbGate .msg.ok{color:#1b9c55}
 #sbGate .qr{display:block;width:170px;height:170px;margin:8px auto;background:#fff;padding:8px;border-radius:12px}#sbGate .key{font:600 15px ui-monospace,monospace;letter-spacing:.08em;word-break:break-all;background:var(--soft,#f2f4f6);padding:10px 12px;border-radius:10px;margin-top:6px;user-select:all}
+#sbGate a.otpbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:13px;border-radius:12px;background:var(--soft,#eef4ff);color:#1b64da;font-weight:700;text-decoration:none;font-size:16px;border:1px solid rgba(49,130,246,.25)}
+#sbGate a.otpbtn:active{transform:scale(.97)}
 #sbGate ol{margin:0 0 6px;padding-left:20px;font-size:15px;line-height:1.6}#sbGate input.code{font-size:26px;letter-spacing:.3em;text-align:center}
 #sbNote{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482000;background:#191f28;color:#fff;border-radius:999px;padding:10px 16px;font:600 14px Pretendard Variable,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.2);max-width:92vw}
 .memL{list-style:none;padding:0;margin:8px 0 0}.memL li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line,#e5e8eb)}
@@ -451,8 +453,19 @@
     return { ok: (data.totp || [])[0] || null, all: data.all || [] };
   }
   new MutationObserver(ms => { for (const m of ms) { const el = m.target.closest?.('#sgM') || (m.target.id === 'sgM' ? m.target : null); if (el && el.textContent) { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break } } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  // 인증 앱 바로 열기 (안드로이드: Google OTP 앱 실행, 없으면 설치 화면 / 아이폰: 앱스토어)
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  function otpAppLink() {
+    if (isAndroid) return 'intent://#Intent;package=com.google.android.apps.authenticator2;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2') + ';end';
+    if (isIOS) return 'https://apps.apple.com/app/google-authenticator/id388497605';
+    return '';
+  }
+  const otpBtn = () => otpAppLink() ? `<a class="otpbtn" href="${esc(otpAppLink())}">${isIOS ? 'Google OTP 앱 받기 / 열기' : 'Google OTP 앱 열기'}</a><p style="font-size:13px;margin:6px 0 0">앱에서 <b>Daebu</b>(또는 대부장부) 항목의 6자리를 보고 돌아와 넣으세요.</p>` : '';
   function codeInput(g, onDone) {
     const inp = g.querySelector('#sgC'), go = g.querySelector('#sgGo');
+    const back = () => { if (!document.hidden && document.body.contains(inp)) setTimeout(() => inp.focus(), 150) };
+    document.addEventListener('visibilitychange', back);
     inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) go.click() });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go.click() });
     go.onclick = async () => {
@@ -529,6 +542,7 @@
   }
   async function showMfaCode(factor, why) {
     const g = gate(`<h1>${why === 'lock' ? '잠겨 있어요' : '인증 번호'}</h1><p>${why === 'lock' ? `<b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${LOCK_MIN}분 동안 쓰지 않아 잠갔어요. ` : ''}휴대폰 인증 앱(Google Authenticator 등)에 나온 <b>대부장부 6자리 번호</b>를 넣어 주세요.</p>
+      ${otpBtn()}
       <label>6자리 번호<input id="sgC" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
       <button id="sgGo">${why === 'lock' ? '열기' : '확인'}</button><button class="sub" id="sgOut">${why === 'lock' ? '다른 사람으로 로그인' : '로그아웃'}</button>
       <p style="font-size:13px;margin-top:10px">휴대폰을 잃어버렸다면 관리자에게 "2단계 인증 초기화"를 부탁하세요.</p><div class="msg" id="sgM"></div>`);
