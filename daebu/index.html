@@ -896,6 +896,10 @@ input::-webkit-datetime-edit{padding:0}
 html,body{overflow-x:clip}
 dialog.modal,dialog.drawer{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
 dialog.modal input,dialog.modal select,dialog.modal textarea,dialog.drawer input,dialog.drawer select{max-width:100%}
+
+/* 폰에서 고객·대출 화면을 열면 뒤 화면을 감춤: 아이폰 위쪽 시계 줄·아래 주소창 뒤로 뒤 목록이 비쳐 보이던 것 */
+@media (max-width:600px){html.vopen .app,html.vopen #tabbar{visibility:hidden}html.vopen,html.vopen body{background:var(--card)}html.vopen dialog.drawer::backdrop{background:var(--card)}}
+tr.click,.list .main[data-cust],#hits [data-cust],#hits [data-loan]{-webkit-touch-callout:none}
 </style>
 <div class="toast" id="toast" hidden></div>
 
@@ -2219,6 +2223,12 @@ for(const d of document.querySelectorAll('dialog.modal,dialog.drawer')){d.addEve
    warnD=null;d.close()},true)}
 /* 지금 보고 있는 메뉴를 한 번 더 누르면 브라우저가 '뒤로'처럼 신호를 보내 첫 화면으로 가 버리던 문제: 같은 화면이면 맨 위로만 올림 */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey)return;const h=a.getAttribute('href');if(h.length<2||h!==location.hash)return;e.preventDefault();if(!$('hits').hidden)$('hits').hidden=true;scrollTo({top:0,behavior:'smooth'})},true);
+
+/* 고객·대출 화면이 열려 있는지 표시(폰에서 뒤 화면 감추기용) */
+{const v=$('dView'),sync=()=>document.documentElement.classList.toggle('vopen',v.open);new MutationObserver(sync).observe(v,{attributes:true,attributeFilter:['open']});sync()}
+/* 줄을 꾹 누르고 있다가 떼면 화면이 넘어가던 것: 0.5초 넘게 누른 건 '열기'로 치지 않음(버튼·전화 링크는 그대로) */
+{let t0=0,held=0,tEnd=-1e9;addEventListener('touchstart',()=>{t0=performance.now()},{passive:true,capture:true});addEventListener('touchend',()=>{tEnd=performance.now();held=tEnd-t0},{passive:true,capture:true});
+ document.addEventListener('click',e=>{if(performance.now()-tEnd>400||held<500)return;const el=e.target.closest&&e.target.closest('tr.click,.list .main[data-cust],.list li[data-cust]');if(!el||e.target.closest('button,a,input,select,label'))return;e.preventDefault();e.stopImmediatePropagation();held=0},true)}
 function smsHash(){if(location.hash!=='#sms')return;const go=()=>{if(!loaded)return setTimeout(go,400);history.replaceState(null,'','#home');route();openSmsQueue()};go()}
 addEventListener('hashchange',smsHash);setTimeout(smsHash,0);
 addEventListener('hashchange',route);
