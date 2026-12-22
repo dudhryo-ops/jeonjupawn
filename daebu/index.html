@@ -1236,8 +1236,12 @@ addEventListener('popstate',()=>{
 /* 키보드: Alt+← , 마우스 뒤로 버튼은 브라우저가 popstate로 보냄 */
 addEventListener('keydown',e=>{if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();goBack()}else if(e.key==='Escape'&&!$('hits').hidden){$('hits').hidden=true}});
 /* 아이폰·안드로이드: 화면 왼쪽 끝에서 오른쪽으로 밀기 */
-{let sx=null,sy=0;addEventListener('touchstart',e=>{const t=e.touches[0];sx=e.touches.length===1&&t.clientX<28?t.clientX:null;sy=t.clientY},{passive:true});
- addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0];if(t.clientX-sx>70&&Math.abs(t.clientY-sy)<60)goBack();sx=null},{passive:true})}
+/* 아이폰 사파리는 같은 밀기로 브라우저 자체 '뒤로'도 함께 하므로, 브라우저가 이미 뒤로 갔으면(popstate) 여기서는 또 하지 않음. 안 그러면 두 번 뒤로 가서 첫 화면으로 감 */
+{let sx=null,sy=0,t0=0,lastPop=0;addEventListener('popstate',()=>{lastPop=performance.now()},true);
+ addEventListener('touchstart',e=>{const t=e.touches[0];sx=e.touches.length===1&&t.clientX<28?t.clientX:null;sy=t.clientY;t0=performance.now()},{passive:true});
+ addEventListener('touchend',e=>{if(sx==null)return;const t=e.changedTouches[0],ok=t.clientX-sx>70&&Math.abs(t.clientY-sy)<60,st=t0;sx=null;if(!ok)return;
+   setTimeout(()=>{if(lastPop>=st)return;goBack()},450)},{passive:true});
+ addEventListener('touchcancel',()=>{sx=null},{passive:true})}
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
   if(location.hash!==curHash)guardOn=false;curHash=location.hash;if(goingBack)goingBack=false;else if(hist.length>1&&hist.at(-2)===v)hist.pop();else if(hist.at(-1)!==v){hist.push(v);if(hist.length>50)hist.shift()}
