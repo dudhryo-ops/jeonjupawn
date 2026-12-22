@@ -2005,7 +2005,7 @@ function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{c
 async function save(filename,blob){
   const dl=await window.claude?.use?.('downloads');
   if(!dl){ /* claude.ai 밖(자체 사이트 등)에서는 브라우저 기본 내려받기로 */
-    try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);$('xMsg').textContent=filename+' 파일을 받았습니다.';return true}catch(e){$('xMsg').textContent='이 화면에서는 파일 받기가 막혀 있습니다. claude.ai에서 이 장부를 직접 열어 주세요.'}return}
+    try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);$('xMsg').textContent=filename+' 파일을 받았습니다.';return 'a'}catch(e){$('xMsg').textContent='이 화면에서는 파일 받기가 막혀 있습니다. claude.ai에서 이 장부를 직접 열어 주세요.'}return}
   try{await dl.save({filename,data:blob});$('xMsg').textContent=filename+' 파일을 받았습니다.';return true}catch(e){$('xMsg').textContent='파일 받기를 취소했거나 막혔습니다.';return false}
 }
 $('xls').addEventListener('click',async()=>{
@@ -2077,12 +2077,18 @@ $('impGo').addEventListener('click',async()=>{const P=impPlan;if(!P)return;$('im
   for(let i=0;i<all.length;i+=20){await Promise.all(all.slice(i,i+20).map(([c,o])=>put(c,o)));n=Math.min(all.length,i+20);$('impMsg').textContent=`${n} / ${all.length} 저장 중…`}
   $('impMsg').textContent=`다 가져왔습니다: 고객 ${P.customers.length}명 · 대출 ${P.loans.length}건 · 수납 ${P.payments.length}건`;impPlan=null;toast('엑셀 가져오기를 마쳤습니다.')});
 /* ---------- 장부 초기화 ---------- */
+let rstBak=false;$('rstTxt').addEventListener('input',()=>{if(rstBak){rstBak=false;$('rstGo').textContent='전부 지우기';$('rstMsg').textContent=''}});
 $('rstGo').addEventListener('click',async()=>{
   if(!owner){toast('관리자만 초기화할 수 있습니다.');return}
   if($('rstTxt').value.replace(/\s/g,'')!=='초기화'){$('rstMsg').textContent='확인 칸에 "초기화"라고 적어야 지웁니다.';$('rstTxt').focus();return}
   const cols=['customers','loans','payments','notes'].concat($('rstSales').checked?['sales']:[]);
-  $('rstGo').disabled=true;$('rstMsg').textContent='먼저 전체 백업 파일을 받습니다…';
-  if(!await save(`대부장부_초기화전_백업_${today()}.json`,new Blob([JSON.stringify(S,null,1)],{type:'application/json'}))){$('rstMsg').textContent='백업 파일을 받지 못해 지우지 않았습니다.';$('rstGo').disabled=false;return}
+  $('rstGo').disabled=true;
+  if(!rstBak){$('rstMsg').textContent='먼저 전체 백업 파일을 받습니다…';
+    const r=await save(`대부장부_초기화전_백업_${today()}.json`,new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+    if(!r){$('rstMsg').textContent='백업 파일을 받지 못해 지우지 않았습니다.';$('rstGo').disabled=false;return}
+    /* 사이트(아이폰 등)는 다운로드 창이 떠도 기다려 주지 않음: 백업을 받았는지 사람이 확인한 뒤 한 번 더 눌러야 지움 */
+    if(r==='a'){rstBak=true;$('rstGo').disabled=false;$('rstGo').textContent='백업 받았음, 지우기';$('rstMsg').innerHTML=`<b>아직 아무것도 지우지 않았습니다.</b> 백업 파일(대부장부_초기화전_백업_${today()}.json)이 휴대폰·컴퓨터의 다운로드에 저장됐는지 확인한 뒤 <b>"백업 받았음, 지우기"</b>를 누르세요. 다운로드 창이 뜨면 "다운로드"를 누르세요.`;return}}
+  rstBak=false;$('rstGo').textContent='전부 지우기';
   try{
     if(db){
       const jobs=[];for(const[id,col]of BUNDOCS)if(cols.includes(col))jobs.push(['bundles',id]);
@@ -2091,7 +2097,7 @@ $('rstGo').addEventListener('click',async()=>{
     }
     for(const c of cols){S[c]={};RAW[c]={};BUN[c]={}}
     if(!db)saveLocal();resetCaches();bump();render();
-    $('rstTxt').value='';$('rstMsg').textContent='초기화했습니다. 아래 "엑셀에서 가져오기"로 새 장부를 넣을 수 있습니다.';toast('장부를 초기화했습니다.');
+    $('rstTxt').value='';$('rstMsg').textContent='초기화했습니다. 위쪽 "백업 불러오기"의 파일 선택에서 장부 파일(.json)을 넣거나, 아래 "엑셀에서 가져오기"를 쓰세요.';toast('장부를 초기화했습니다.');
   }catch(e){$('rstMsg').textContent='일부를 지우지 못했습니다. 한 번 더 눌러 주세요. ('+(e.message||e)+')'}
   $('rstGo').disabled=false});
 $('bak').addEventListener('click',()=>save(`대부장부_백업_${today()}.json`,new Blob([JSON.stringify(S,null,1)],{type:'application/json'})));
