@@ -220,7 +220,7 @@ header .w{display:flex;align-items:center;justify-content:space-between;height:6
   <div class="gold" id="goldCalc">
     <h3 data-t="gH">금 담보대출, 얼마나 받을 수 있을까요?</h3>
     <div class="gtop">
-      <div><small data-t="gPrice">순금 24K 1돈(3.75g) 매입시세</small><b id="gPriceV">605,000원</b></div>
+      <div><small data-t="gPrice">순금 24K 1돈(3.75g) 매입시세</small><b id="gPriceV">604,000원</b></div>
       <div class="lv"><small data-t="gLoan">1돈당 예상 대출 (시세의 75%)</small><b id="gLoanV">453,000원</b></div>
     </div>
     <p class="gsrc" id="gSrc"><i></i><span id="gSrcT" data-t="gLoad">시세 불러오는 중</span></p>
@@ -289,7 +289,7 @@ header .w{display:flex;align-items:center;justify-content:space-between;height:6
     <h3 data-t="vH">우리 매입가 바로 확인 (대략적인 시세)</h3>
     <p class="hint" data-t="vHint">상품권 이름을 입력하고, 누르면 수량별 금액이 나와요</p>
     <input class="vq" id="vq" type="search" autocomplete="off" aria-label="상품권 검색" placeholder="예: 롯데, 신세계, 주유">
-    <div class="vlist" id="vList"><!--pre:vList--><button type="button" class="vrow" data-i="1" aria-pressed="false"><span>롯데상품권 10만원</span><b>93,900원</b></button><button type="button" class="vrow" data-i="6" aria-pressed="false"><span>신세계상품권 10만원</span><b>94,100원</b></button><button type="button" class="vrow" data-i="9" aria-pressed="false"><span>현대백화점상품권 10만원</span><b>94,100원</b></button><button type="button" class="vrow" data-i="12" aria-pressed="false"><span>갤러리아상품권 10만원</span><b>94,100원</b></button><button type="button" class="vrow" data-i="31" aria-pressed="false"><span>SK주유권 5만원</span><b>48,400원</b></button><!--/pre:vList--></div>
+    <div class="vlist" id="vList"><!--pre:vList--><button type="button" class="vrow" data-i="1" aria-pressed="false"><span>롯데상품권 10만원</span><b>94,200원</b></button><button type="button" class="vrow" data-i="6" aria-pressed="false"><span>신세계상품권 10만원</span><b>94,300원</b></button><button type="button" class="vrow" data-i="9" aria-pressed="false"><span>현대백화점상품권 10만원</span><b>94,100원</b></button><button type="button" class="vrow" data-i="12" aria-pressed="false"><span>갤러리아상품권 10만원</span><b>94,100원</b></button><button type="button" class="vrow" data-i="31" aria-pressed="false"><span>SK주유권 5만원</span><b>48,400원</b></button><!--/pre:vList--></div>
     <button type="button" class="vmore" id="vMore"></button>
     <div class="vsel" id="vSel" hidden>
       <span class="nm" id="vName"></span>
@@ -461,8 +461,8 @@ $('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 // PRICE_URL에 구글 시트(웹에 게시 → CSV) 링크를 넣으면, 시트에서 숫자를 바꿀 때마다 홈페이지 금액이 자동으로 바뀌어요.
 // 링크가 없거나 불러오지 못하면 아래 기본값으로 계산해요.
 const PRICE_URL='';
-let GOLD_DON=605000;          // 순금 24K 1돈(3.75g) 한국 금 매입시세(원)
-let GOLD_DATE='2026-12-19';   // 금 시세 기준일
+let GOLD_DON=604000;          // 순금 24K 1돈(3.75g) 한국 금 매입시세(원)
+let GOLD_DATE='2026-12-21';   // 금 시세 기준일
 let goldG=GOLD_DON/3.75;
 const GOLD_LTV=0.75;          // 금 예상 대출 비율 (매입시세의 75%)
 const won=n=>lang==='ko'?Math.floor(n).toLocaleString('ko-KR')+'원':'₩'+Math.floor(n).toLocaleString('en-US');
@@ -482,17 +482,17 @@ function gcalc(){
 gcalc();
 
 // gift voucher calculator — 우천상품권 매입가에서 2.2% 공제한 금액만 보여줘요. 시세가 바뀌면 VR의 r(%)만 고치면 돼요.
-let V_DATE='2026-12-08';   // 상품권 시세 기준일 (r:null 인 상품권은 '전화 문의'로 보여요)
+let V_DATE='2026-12-21';   // 상품권 시세 기준일 (r:null 인 상품권은 '전화 문의'로 보여요)
 const V_CUT=0.978;
 let VR=[
- {n:'롯데상품권',e:'Lotte',f:500000,r:96.1,k:'백화점'},
- {n:'롯데상품권',e:'Lotte',f:100000,r:96.1,k:'백화점',pop:1},
- {n:'롯데상품권',e:'Lotte',f:50000,r:96.1,k:'백화점'},
+ {n:'롯데상품권',e:'Lotte',f:500000,r:96.4,k:'백화점'},
+ {n:'롯데상품권',e:'Lotte',f:100000,r:96.4,k:'백화점',pop:1},
+ {n:'롯데상품권',e:'Lotte',f:50000,r:96.4,k:'백화점'},
  {n:'롯데상품권',e:'Lotte',f:10000,r:null,k:'백화점'},
  {n:'롯데상품권',e:'Lotte',f:5000,r:null,k:'백화점'},
- {n:'신세계상품권',e:'Shinsegae',f:500000,r:96.3,k:'백화점 이마트'},
- {n:'신세계상품권',e:'Shinsegae',f:100000,r:96.3,k:'백화점 이마트',pop:1},
- {n:'신세계상품권',e:'Shinsegae',f:50000,r:96.3,k:'백화점 이마트'},
+ {n:'신세계상품권',e:'Shinsegae',f:500000,r:96.5,k:'백화점 이마트'},
+ {n:'신세계상품권',e:'Shinsegae',f:100000,r:96.5,k:'백화점 이마트',pop:1},
+ {n:'신세계상품권',e:'Shinsegae',f:50000,r:96.5,k:'백화점 이마트'},
  {n:'신세계상품권',e:'Shinsegae',f:10000,r:null,k:'백화점 이마트'},
  {n:'현대백화점상품권',e:'Hyundai Department Store',f:100000,r:96.3,k:'백화점 현대',pop:1},
  {n:'현대백화점상품권',e:'Hyundai Department Store',f:50000,r:96.3,k:'백화점 현대'},
@@ -516,9 +516,9 @@ let VR=[
  {n:'금강제화상품권',e:'Kumkang Shoes',f:100000,r:null,k:'기타 구두'},
  {n:'문화상품권(지류)',e:'Culture gift certificate',f:10000,r:null,k:'문화'},
  {n:'도서문화상품권',e:'Book & Life',f:10000,r:null,k:'문화 도서'},
- {n:'SK주유권',e:'SK gas',f:50000,r:99.05,k:'주유',pop:1},
+ {n:'SK주유권',e:'SK gas',f:50000,r:99.1,k:'주유',pop:1},
  {n:'GS주유권',e:'GS Caltex gas',f:50000,r:null,k:'주유'},
- {n:'현대오일뱅크주유권',e:'Hyundai Oilbank gas',f:50000,r:98.55,k:'주유'},
+ {n:'현대오일뱅크주유권',e:'Hyundai Oilbank gas',f:50000,r:98.8,k:'주유'},
  {n:'S-OIL주유권',e:'S-OIL gas',f:50000,r:null,k:'주유'},
  {n:'은행 기프트카드',e:'Bank gift card',f:100000,r:null,k:'카드'}
 ];
