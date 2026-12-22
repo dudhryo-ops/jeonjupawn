@@ -423,7 +423,7 @@
   }
 
   /* ---------- 변경 기록 (관리자) ---------- */
-  const COLN = { customers: '고객', loans: '대출', payments: '수납', notes: '상담', sales: '매도', settings: '회사 설정' };
+  const COLN = { customers: '고객', loans: '대출', payments: '수납', notes: '상담', sales: '매도', deposits: '통장 입금', settings: '회사 설정' };
   function descOf(col, d) { d = d || {}; return [d.no, d.name, d.amount != null ? Number(d.amount).toLocaleString('ko-KR') + '원' : '', d.date || d.start || '', d.text ? String(d.text).slice(0, 20) : ''].filter(Boolean).join(' · ') }
   async function showHistory(box) {
     box.innerHTML = '<p class="note">불러오는 중…</p>';
