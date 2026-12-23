@@ -2004,7 +2004,7 @@ $('fLoan').addEventListener('submit',async e=>{e.preventDefault();
   if(!editLoan&&wasNew&&loCid&&typedTel&&(S.customers[loCid]?.tel||'').replace(/\D/g,'')!==typedTel){toast(`방금 같은 이름 고객(${S.customers[loCid].name} ${S.customers[loCid].tel||''})이 등록되었습니다. 같은 사람이면 한 번 더 누르고, 다른 사람이면 "동명이인 · 새 고객으로"를 누르세요.`);$('loNTel').value='';return}
   if(!loCid){
     if(!cname){toast('고객 이름을 적어 주세요.');$('loCQ').focus();return}
-    if(Object.values(S.customers).filter(c=>c.name===cname).length>1&&!loNew){toast('같은 이름 고객이 여럿입니다. 아래에서 고르거나 "새 고객으로"를 누르세요.');return}
+    if(Object.values(S.customers).filter(c=>c.name===cname).length>1&&!loNew){toast('같은 이름 고객이 여럿입니다. 고객 이름 칸에서 고르거나 "새 고객으로"를 누르세요.');return}
     const tel=$('loNTel').value.trim(),dup=tel&&Object.values(S.customers).find(c=>c.tel&&c.tel.replace(/\D/g,'')===tel.replace(/\D/g,''));
     if(dup&&!$('fLoan').dataset.dup){$('fLoan').dataset.dup=1;toast(`연락처가 같은 고객(${dup.name})이 있습니다. 그 고객이면 위에서 고르고, 다른 사람이면 한 번 더 누르세요.`);return}
     const addr=$('loNAddr').value.trim();if((!tel||!addr)&&!$('fLoan').dataset.miss){$('fLoan').dataset.miss=1;toast(`${!tel&&!addr?'연락처와 주소':!tel?'연락처':'주소'}가 비어 있습니다. 나중에 적으려면 한 번 더 누르세요.`);(!tel?$('loNTel'):$('loNAddr')).focus();return}
@@ -2751,7 +2751,7 @@ function depPlan(d,seen){
         if(!m&&!z&&x<mi){const c=O(`남은 ${won(x)}은 다음 이자에서 빼기`,{mon:s.miss||1,owe:-x});if(x<=mi*.5)opts.unshift(c);else opts.push(c)}}
       else{why=`이자 ${won(e.amt)}보다 ${won(e.amt-amt)} 적어요`;const f=intFit(L,s,amt),c=O(`모자란 ${won(f.owe)}은 다음 이자에 더하기`,{mon:f.m,owe:f.owe});opts=[O(`${won(e.amt-amt)}은 미납으로`,{part:true}),O('이걸로 이자 끝',{mon:s.miss||1})];if(f.owe)opts.splice(amt>=(amt+f.owe)/2?0:1,0,c)}}
     else why=`진행 중인 대출이 ${act.length}건이라 골라 주세요`}
-  const soft=near?`${md2(near.date)}에 직접 적은 ${won(near.amount)} 수납이 있어요. 같은 돈인지 봐 주세요`:like?'이름이 비슷한 고객이에요':cs.length>1?`이름이 같은 고객이 ${cs.length}명이에요`:(depPays()[d.id]||[]).length?parts?`남은 ${won(amt)}은 아래 이자와 맞아요. 맞으면 이대로 수납을 누르세요`:`남은 ${won(amt)}을 어디에 넣을지 골라 주세요`:seen&&cs.some(c=>seen.has(c))?(cs.some(c=>seen.get(c)===amt)?'같은 금액을 두 번 보냈어요. 앞선 입금부터 처리해 주세요':'이 고객의 앞선 입금부터 처리해 주세요')
+  const soft=near?`${md2(near.date)}에 직접 적은 ${won(near.amount)} 수납이 있어요. 같은 돈인지 봐 주세요`:like?'이름이 비슷한 고객이에요':cs.length>1?`이름이 같은 고객이 ${cs.length}명이에요`:(depPays()[d.id]||[]).length?parts?`남은 ${won(amt)}은 위 이자와 맞아요. 맞으면 이대로 수납을 누르세요`:`남은 ${won(amt)}을 어디에 넣을지 골라 주세요`:seen&&cs.some(c=>seen.has(c))?(cs.some(c=>seen.get(c)===amt)?'같은 금액을 두 번 보냈어요. 앞선 입금부터 처리해 주세요':'이 고객의 앞선 입금부터 처리해 주세요')
     :parts&&parts.some(p=>later.has(p.L.id))?'이 입금 뒤에 적은 수납이 있어요':parts&&parts.some(p=>isStop(p.L))?'회생·파산 등 특이 상태 대출이에요':parts&&parts.some(p=>p.L.check)?'"확인필요"로 표시된 대출이에요':'';
   if(parts&&!why&&!soft&&parts.length===1){const{L,s}=act.find(x=>x.L.id===parts[0].L.id);
     if(s.free&&!s.miss&&!s.acc&&!(s.owe>0)&&s.next&&(days(d.date,s.next.due)>15||(pi[L.id]||[]).some(p=>pInt(p)>0&&p.date<=d.date&&days(p.date,d.date)<=20))){why=`이번 이자는 이미 받은 것으로 되어 있어요 (다음 이자일 ${md2(s.next.due)})`;opts=[{t:'다음 달 이자로',parts},...(amt<s.bal?[{t:'전부 원금',parts:[{L,int:0,prin:amt,t:'원금'}]}]:[])]}}
