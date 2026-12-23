@@ -1053,6 +1053,12 @@ n-b{white-space:nowrap}.tdN{line-height:1.45}.tdN .tag{vertical-align:1px}.tdA{f
  #overBody td:nth-child(2),#overBody td:nth-child(4){white-space:nowrap}#overBody td:nth-child(3){grid-column:3}
  #overBody td:nth-child(8){grid-column:1/-1}#overBody td:nth-child(9){grid-row:4;grid-column:1/-1}
  #overBody td:nth-child(9) .acts{flex-wrap:nowrap;justify-content:stretch}#overBody td:nth-child(9) .acts button{flex:1 1 auto;min-width:44px;padding-inline:6px}}
+/* 고객·대출 화면: 높이를 vh로 잡으면 아이폰 주소창 뒤로 끝이 숨어 맨 아랫줄이 잘림 → 보이는 화면의 위아래에 붙임. 아래 끝은 뚝 끊기지 않게 흐려짐 */
+dialog.drawer[open]{top:0;bottom:0;height:auto!important;max-height:none!important}
+@media(max-width:600px){#dView #vBody{padding-bottom:44px}#dView::after{content:"";display:block;position:sticky;bottom:0;height:34px;margin-top:-34px;background:linear-gradient(to top,var(--card) 15%,transparent);pointer-events:none;z-index:3}
+ dialog.modal{max-height:calc(100dvh / var(--z,1) - 64px)!important;width:calc(100vw / var(--z,1) - 16px)!important}dialog.drawer{width:calc(100vw / var(--z,1));max-width:none}}
+@media(min-width:601px){dialog.modal{max-height:calc(94dvh / var(--z,1))!important;max-width:calc(96vw / var(--z,1))}}
+dialog.under{visibility:hidden!important}dialog.under::backdrop{background:none!important}
 /* 긴 이름·전화 두 개·큰 금액이 겹치거나 잘리지 않게 */
 .payRes>button{flex:none!important;height:auto!important;max-height:none!important;overflow-wrap:anywhere}
 @media(max-width:600px){
@@ -1469,7 +1475,7 @@ const openOrder=[];var popClose=false;let hIdx=0,trav=0,holdRoute=false,shrinkT=
 const topDialog=()=>{for(let i=openOrder.length-1;i>=0;i--)if(openOrder[i].open)return openOrder[i];return null};
 const nowD=()=>history.state?.d||0;
 const wantD=()=>openOrder.filter(d=>d.open&&d.id!=='dView').length+($('dView').open?Math.max(1,vstack.length):0);
-function grow(){if(trav)return;try{for(let n=nowD(),w=wantD();n<w;)history.pushState({i:++hIdx,d:++n},'')}catch(e){}}
+function grow(){if(trav)return;try{for(let n=nowD(),w=wantD();n<w;){history.pushState({i:++hIdx,d:++n},'');history.scrollRestoration='manual'}}catch(e){}}
 /* 창을 버튼으로 닫으면 남은 기록을 지움. 닫고 바로 다른 창을 여는 경우가 많아 조금 기다렸다가 */
 function shrink(){clearTimeout(shrinkT);shrinkT=setTimeout(()=>{if(trav)return;const n=nowD(),w=wantD();if(n>w)travel(w-n)},250)}
 function travel(k,hold){clearTimeout(trav);clearTimeout(shrinkT);holdRoute=!!hold;trav=setTimeout(settle,1200);setTimeout(()=>history.go(k),0)}
@@ -1493,9 +1499,18 @@ document.addEventListener('close',e=>{const i=openOrder.indexOf(e.target);if(i>=
    키보드가 내려가는 동안 또 밀리므로 잠깐 지켜보되, 손가락이 닿으면 바로 그만둠 */
 let baseY=null,holdT=0,holdTo=null;try{history.scrollRestoration='manual'}catch(e){}
 function holdStop(){holdT=0;holdTo=null}
-function holdPos(f,y){const id=holdT=Date.now()+Math.random();holdTo=y;const go=()=>{if(holdT===id)f()};go();requestAnimationFrame(go);for(const t of[60,140,260,420,650,900])setTimeout(go,t);setTimeout(()=>{if(holdT===id)holdStop()},950)}
+function holdPos(f,y){const id=holdT=Date.now()+Math.random();holdTo=y;const go=()=>{if(holdT===id)f()};go();requestAnimationFrame(go);for(const t of[60,140,260,420,650,900,1200,1600,2100])setTimeout(go,t);const vv=visualViewport;vv?.addEventListener('resize',go);vv?.addEventListener('scroll',go);setTimeout(()=>{vv?.removeEventListener('resize',go);vv?.removeEventListener('scroll',go);if(holdT===id)holdStop()},2200)}
 for(const x of['touchstart','wheel','keydown','mousedown'])addEventListener(x,holdStop,{passive:true,capture:true});
-{const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){const V=$('dView');if(!topDialog())baseY={y:holdTo?.page??scrollY,h:location.hash};this._dv=this!==V&&V.open?{y:holdTo?.view??V.scrollTop,e:vstack.at(-1)}:null;holdStop();return sm.apply(this,arguments)}}
+/* 창에서 다른 창으로 이어질 때(＋ → 수납, 빠른 수납 → 자세히 등): 앞 창을 닫지 않고 밑에 숨겨 두었다가, 뒤로·X·끌어내리기로 돌아오면 그대로 보임. 저장하면 함께 닫힘 */
+let nextUnder=null;
+function keepUnder(d){if(!d?.open)return;nextUnder=d;setTimeout(()=>{if(nextUnder===d){nextUnder=null;d.close()}},0)}
+function reveal(d){const u=d._under;d._under=null;if(!u?.open)return;u.classList.remove('under');u.focus({preventScroll:true});const b=baseY;if(b)holdPos(()=>{if(baseY!==b||location.hash!==b.h)return;if((visualViewport?.offsetTop||0)>1||Math.abs(scrollY-b.y)>1)scrollTo(0,b.y)},{page:b.y})}
+{const cl=HTMLDialogElement.prototype.close;HTMLDialogElement.prototype.close=function(...a){const u=this.open&&this._under,e=window.event,t=e?.target,bk=popClose||this._back||e?.type==='keydown'||(t===this&&e.type!=='submit')||(e?.type==='click'&&!!t?.closest?.('[data-close]'));this._back=0;cl.apply(this,a);this.classList.remove('under');
+  if(u){if(bk)reveal(this);else{this._under=null;u._noGhost=1;u.close()}}}}
+document.addEventListener('close',e=>{if(e.target._under)reveal(e.target)},true); /* Esc·안드로이드 뒤로 */
+{const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){const V=$('dView'),A=document.activeElement;if(nextUnder&&nextUnder!==this&&nextUnder.open){this._under=nextUnder;nextUnder.classList.add('under');nextUnder=null}
+  /* 검색칸에 글을 치던 중이면 커서를 먼저 뺌: 창을 닫을 때 아이폰이 그 칸으로 돌아가며 화면을 움직이던 것 */
+  if(!topDialog()&&A?.matches?.('input,textarea,select'))A.blur();if(!topDialog())baseY={y:holdTo?.page??scrollY,h:location.hash};this._dv=this!==V&&V.open?{y:holdTo?.view??V.scrollTop,e:vstack.at(-1)}:null;holdStop();return sm.apply(this,arguments)}}
 document.addEventListener('close',e=>{const d=e.target,V=$('dView');if(!(d instanceof HTMLDialogElement))return;
   if(d._dv&&V.open){const o=d._dv;d._dv=null;if(vstack.at(-1)===o.e&&!openOrder.some(x=>x!==V&&x!==d&&x.open))holdPos(()=>{if(V.open&&vstack.at(-1)===o.e&&Math.abs(V.scrollTop-o.y)>1)V.scrollTop=o.y;if(baseY&&location.hash===baseY.h&&Math.abs(scrollY-baseY.y)>1)scrollTo(0,baseY.y)},{view:o.y,page:baseY?.y})}
   else if(baseY&&!openOrder.some(x=>x!==d&&x.open)){const b=baseY;holdPos(()=>{if(location.hash!==b.h||topDialog())return;const o=visualViewport?.offsetTop||0;if(o>1)scrollTo(0,b.y+1);if(o>1||Math.abs(scrollY-b.y)>1)scrollTo(0,b.y)},{page:b.y})}},true);
@@ -1618,7 +1633,7 @@ function auditList(){const st=states(),td=today(),G=[],add=(t,n,x)=>{if(x.length
   return G}
 function openAudit(){if(!loaded)return toast('장부를 불러온 다음에 눌러 주세요.');const G=auditList(),rt=rtList().filter(x=>x.on).length;
   $('auBody').innerHTML=(rt&&owner?`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px"><b>금리가 이상하게 잡힌 대출 ${rt}건</b><button class="sm pri" data-rt="open">바꾸기</button></div>`:'')+(G.length?G.map(g=>`<h4 class="sec" style="margin-bottom:2px">${g.t} <span class="num">${g.x.length}건</span></h4>${g.n?`<p class="note" style="margin:0">${g.n}</p>`:''}<ul class="list">${g.x.slice(0,50).map(x=>`<li><div class="main" data-${x.l?'loan':'cust'}="${esc(x.l||x.c)}" style="cursor:pointer"><b>${esc(x.a)}</b> <span class="note num">${esc(x.b)}</span><div class="sub num">${esc(x.s)}</div></div><button class="sm" data-${x.l?'loan':'cust'}="${esc(x.l||x.c)}">보기</button></li>`).join('')}</ul>`).join(''):rt&&owner?'':'<p><b>잘못 적힌 것으로 보이는 자료가 없어요.</b></p>');if(!$('dAudit').open)$('dAudit').showModal()}
-document.addEventListener('click',e=>{if(e.target.closest?.('[data-audit]')){if($('dMore').open)$('dMore').close();openAudit()}});
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-audit]')){keepUnder($('dMore'));openAudit()}});
 let Q_OVER=[],Q_TODO=[];
 let todoTab='all',custSt='',loanSt='',overB='',payP='month',actShown=12,actWho='',payWho='';
 let custShown=200,payShown=200,todoShown=30;const moreRow=(n,k,c,t,u)=>n>k?`<tr><td colspan="${c}" class="empty">${n.toLocaleString('ko-KR')}${u} 중 ${k}${u} <button class="sm" data-more="${t}">더 보기</button></td></tr>`:'';
@@ -1978,7 +1993,7 @@ $('rtGo').addEventListener('click',()=>rtDo(true));$('rtKeep').addEventListener(
 let rpBusy=false;
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-rp]');if(!b||rpBusy)return;const[a,id]=b.dataset.rp.split(':');
   if(a==='open'){rpBody();return $('dRp').showModal()}
-  if(a==='edit'){const L=S.loans[id];$('dRp').close();return L&&openLoan(L,L)}
+  if(a==='edit'){const L=S.loans[id];keepUnder($('dRp'));return L&&openLoan(L,L)}
   const x=rpList().filter(r=>a==='all'?r.k==='sure':r.L.id===id);if(!x.length)return;rpBusy=true;
   try{const old=x.map(r=>({...r.L}));await Promise.all(x.map(r=>put('loans',{...S.loans[r.L.id],...(a==='keep'?{}:r.ch),rpOk:a==='fix'&&r.k==='prin'?'':'1'})));
     toast(a==='keep'?'그대로 두었습니다.':x.length>1?`${x.length}건의 이자를 고쳤습니다.`:`${custName(x[0].L.customerId)} ${x[0].k==='prin'?'남은 원금을':'이자를'} 고쳤습니다.`,[['되돌리기',()=>Promise.all(old.map(o=>S.loans[o.id]&&put('loans',{...S.loans[o.id],principal:o.principal,rate:o.rate,rpOk:o.rpOk||''})))]])}finally{rpBusy=false}});
@@ -2360,7 +2375,7 @@ document.addEventListener('click',async e=>{
   if(d.pp){payP=d.pp;payShown=200;if(payP==='custom'){if(!$('pf2').value)$('pf2').value=today();if(!$('pf1').value)$('pf1').value=today().slice(0,8)+'01'}return render()}
   if(d.pw!==undefined){payWho=d.pw;return render()}
   if(d.aw!==undefined){actWho=d.aw;actShown=12;return render()}
-  if(d.act){const dl=t.closest('dialog');if(dl)dl.close()}
+  if(d.act){const dl=t.closest('dialog');if(dl){if((dl.id==='dAdd'||dl.id==='dMore')&&/^new/.test(d.act))keepUnder(dl);else dl.close()}}
   if(d.act==='add')return $('dAdd').showModal();
   if(d.act==='more')return $('dMore').showModal();
   if(d.act==='newCust')return openCust();
@@ -2569,7 +2584,7 @@ for(const id of['loP','loMI','loNet','paP','paI','slBuy','slSell']){const el=$(i
   el.addEventListener('change',()=>{if(KU.test(el.value)){fmtInput(el,true);el.dispatchEvent(new Event('input',{bubbles:true}))}})}
 for(const id of['cuTel','loNTel','sTel'])$(id).addEventListener('input',e=>{const el=e.target,at=el.selectionStart===el.value.length;if(el.value.replace(/\D/g,'').length>11||/[^\d\s-]/.test(el.value))return;el.value=fmtTel(el.value);if(at)el.setSelectionRange(el.value.length,el.value.length)});
 /* 글자 크기 (이 기기에만 기억) */
-function setZoom(z){try{localStorage.setItem('daebu-zoom',z)}catch(e){}document.body.style.zoom=z;document.documentElement.classList.toggle('zoomed',z>1);for(const b of document.querySelectorAll('[data-zoom]'))b.classList.toggle('on',+b.dataset.zoom===z)}
+function setZoom(z){try{localStorage.setItem('daebu-zoom',z)}catch(e){}document.body.style.zoom=z;document.documentElement.style.setProperty('--z',z);document.documentElement.classList.toggle('zoomed',z>1);for(const b of document.querySelectorAll('[data-zoom]'))b.classList.toggle('on',+b.dataset.zoom===z)}
 {let z=1;try{z=+localStorage.getItem('daebu-zoom')||1}catch(e){}setZoom(z)}
 $('cuWarn').addEventListener('change',()=>{$('cuWarnTw').hidden=!$('cuWarn').checked});
 $('hq').addEventListener('input',()=>{const q=$('hq').value.trim();let n=0;for(const d of document.querySelectorAll('#helpList .hs')){const hit=!q||has(d.textContent,q);d.hidden=!hit;if(q&&hit)d.open=true;if(hit)n++}$('hNone').hidden=n>0});
@@ -2578,7 +2593,7 @@ for(const d of document.querySelectorAll('dialog.modal')){const h=d.querySelecto
   h.addEventListener('pointerdown',e=>{if(innerWidth>600||e.button||e.pointerType==='touch')return;y0=e.clientY;dy=0;t0=performance.now();moved=false});
   h.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);if(!moved&&dy>6){moved=true;d.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}}if(moved)d.style.transform=`translateY(${dy}px)`});
   const end=()=>{if(y0==null)return;const v=dy/Math.max(1,performance.now()-t0);y0=null;if(!moved)return;d.classList.remove('drag');d.classList.add('snap');
-    if(dy>110||(v>0.6&&dy>60)){d.style.transform='translateY(100%)';setTimeout(()=>{d._noGhost=1;d.close();d.classList.remove('snap');d.style.transform=''},230)}else{d.style.transform='';setTimeout(()=>d.classList.remove('snap'),260)}};
+    if(dy>110||(v>0.6&&dy>60)){d.style.transform='translateY(100%)';setTimeout(()=>{d._noGhost=1;d._back=1;d.close();d.classList.remove('snap');d.style.transform=''},230)}else{d.style.transform='';setTimeout(()=>d.classList.remove('snap'),260)}};
   h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
   h.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true)}
 /* 창 안에 따로 스크롤되는 곳(글 상자·목록)을 만졌으면 그쪽 스크롤이 먼저. 글 상자는 맨 위여도 창을 끌지 않음(글 읽다가 창이 닫히지 않게) */
@@ -2604,7 +2619,7 @@ for(const d of document.querySelectorAll('dialog.modal')){let y0=null,x0=0,dy=0,
     if(!drag){if(ok&&d.scrollTop<=0&&dy>6&&dy>dx){drag=true;y0=y;dy=0;d.classList.add('drag');document.activeElement?.blur?.()}else if(dy<-4||dx>10||d.scrollTop>0){y0=null;return}}
     if(drag){e.preventDefault();const t=dy>=0?dy:-Math.pow(-dy,.6);d.style.transform=`translateY(${t}px)`;d.style.setProperty('--dim',String(Math.max(0,1-Math.max(0,t)/(d.offsetHeight||600))));vy=(y-ly)/Math.max(1,performance.now()-lt);ly=y;lt=performance.now()}},{passive:false});
   const end=()=>{if(y0==null&&!drag)return;y0=null;if(!drag)return;drag=false;const v=performance.now()-lt>80?0:vy;d.classList.remove('drag');
-    if(dy>d.offsetHeight*.3||(v>0.45&&dy>30)){const rest=d.offsetHeight+20-Math.max(0,dy),ms=Math.max(160,Math.min(380,rest/Math.max(v,1.4)));d.style.transition=`transform ${ms}ms cubic-bezier(.2,.6,.35,1)`;d.style.transform=`translateY(${d.offsetHeight+20}px)`;d.style.setProperty('--dim','0');setTimeout(()=>{d._noGhost=1;d.style.transition='';d.close()},ms)}
+    if(dy>d.offsetHeight*.3||(v>0.45&&dy>30)){const rest=d.offsetHeight+20-Math.max(0,dy),ms=Math.max(160,Math.min(380,rest/Math.max(v,1.4)));d.style.transition=`transform ${ms}ms cubic-bezier(.2,.6,.35,1)`;d.style.transform=`translateY(${d.offsetHeight+20}px)`;d.style.setProperty('--dim','0');setTimeout(()=>{d._noGhost=1;d._back=1;d.style.transition='';d.close()},ms)}
     else{d.classList.add('snap');d.style.transform='';d.style.removeProperty('--dim');setTimeout(()=>d.classList.remove('snap'),420)}};
   d.addEventListener('touchend',end);d.addEventListener('touchcancel',end)}
 /* 열리는 움직임이 끝나면 고정: 끌다 놓을 때 열림 애니메이션이 다시 돌며 튀는 것 막기 */
@@ -2979,7 +2994,7 @@ function drawQuick(){const c=S.customers[QK.cid]||{};
   const n=QK.x.filter(r=>r.on).length;for(const b of document.querySelectorAll('[data-qkway]'))b.disabled=!qkSum();$('qkFull').hidden=n>1}
 const qkSum=()=>QK.x.reduce((a,r)=>{if(!r.on)return a;const v=r.amt(r.m);return a+v.i+v.p},0);
 $('qkB').addEventListener('change',e=>{const t=e.target;if(t.dataset.qki!=null)QK.x[t.dataset.qki].on=t.checked;else if(t.dataset.qkm!=null){const r=QK.x[t.dataset.qkm];r.m=+t.value;r.on=true}else if(t.id==='qkD')QK.d=t.value;$('qkW').hidden=true;delete $('qkW').dataset.ok;if(t.id!=='qkD')drawQuick()});
-$('qkFull').addEventListener('click',()=>{const r=QK.x.find(r=>r.on),id=r?.L.id,cid=QK.cid;$('dQuick').close();id?openPay(id):QK.x.length===1?openPay(QK.x[0].L.id):openPayCust(cid)});
+$('qkFull').addEventListener('click',()=>{const r=QK.x.find(r=>r.on),id=r?.L.id,cid=QK.cid;keepUnder($('dQuick'));id?openPay(id):QK.x.length===1?openPay(QK.x[0].L.id):openPayCust(cid)});
 for(const b of document.querySelectorAll('[data-qkway]'))b.addEventListener('click',()=>qkSave(b.dataset.qkway));
 async function qkSave(way){if(!QK)return;const d=QK.d,W=$('qkW'),say=t=>{W.textContent=t;W.hidden=false;W.scrollIntoView({block:'nearest'})};if(!d)return say('받은 날을 골라 주세요.');if(d>today())return say('받은 날이 오늘 이후입니다.');
   /* 창을 열어 둔 사이 다른 사람이 받았으면 저장하지 않고 다시 보여 줌 */

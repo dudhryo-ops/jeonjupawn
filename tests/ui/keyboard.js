@@ -7,7 +7,7 @@ const L=require('./lib'),file=process.argv[2]||__dirname+'/../../daebu/index.htm
  for(const[v,k,f,det]of cases)for(const how of['뒤로','X']){await p.goto('about:blank');await p.goto('http://localhost:8298/#'+v);await W(380);await p.evaluate(()=>scrollTo(0,500));await W(80);if(det){await p.evaluate(()=>showCust('c0'));await W(550);await p.evaluate(()=>{document.querySelector('#dView').scrollTop=400});await W(80)}const a=await st();
   await p.evaluate(`(${f})()`);await W(600);await p.evaluate(()=>{scrollTo(0,scrollY+260);const D=document.querySelector('#dView');if(D.open)D.scrollTop+=170});await W(120);
   if(how==='뒤로')await p.goBack({timeout:1500}).catch(()=>{});else await p.evaluate(()=>[...document.querySelectorAll('dialog[open]')].filter(d=>d.id!=='dView').at(-1).querySelector('.mtop .back').click());
-  /* 키보드가 내려가며 한 번 더 밀림 */ await W(100);await p.evaluate(()=>scrollTo(0,scrollY+90));await W(1000);const z=await st();n++;if(z!==a){bad++;console.log('XX',dv,v,k,how,a,'→',z)}
-  /* 돌아온 뒤 손으로 움직이면 붙잡지 않는지 */ if(!det){await p.evaluate(()=>scrollTo(0,200));await W(250);if(!(await st()).startsWith('200,')){bad++;console.log('XX 붙잡음',k)}}}
+  /* ＋에서 연 창은 뒤로 가면 ＋ 창이 먼저 보임 */ await W(60);if(await p.evaluate(()=>['dAdd','dQuick'].some(i=>document.getElementById(i).open))){await W(400);await p.goBack({timeout:1500}).catch(()=>{})}/* 키보드가 내려가며 한 번 더 밀림 */ await W(100);await p.evaluate(()=>scrollTo(0,scrollY+90));await W(1000);const z=await st();n++;if(z!==a){bad++;console.log('XX',dv,v,k,how,a,'→',z)}
+  /* 돌아온 뒤 손으로 움직이면 붙잡지 않는지 */ if(!det){await p.evaluate(()=>{document.body.dispatchEvent(Object.assign(new Event(innerWidth>600?'wheel':'touchstart',{bubbles:true}),{touches:[{clientX:200,clientY:300}]}));scrollTo(0,200)});await W(250);if(!(await st()).startsWith('200,')){bad++;console.log('XX 붙잡음',k)}}}
  if(p.errs.length){bad++;console.log('XX',p.errs)}}
 console.log('확인',n,'실패',bad);process.exit()})().catch(e=>{console.error(e);process.exit(1)})
