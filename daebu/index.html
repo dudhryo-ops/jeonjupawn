@@ -1481,12 +1481,16 @@ function shrink(){clearTimeout(shrinkT);shrinkT=setTimeout(()=>{if(trav)return;c
 function travel(k,hold){clearTimeout(trav);clearTimeout(shrinkT);holdRoute=!!hold;trav=setTimeout(settle,1200);setTimeout(()=>history.go(k),0)}
 function settle(){clearTimeout(trav);trav=0;holdRoute=false;grow();shrink()}
 function closeTo(n){popClose=true;try{for(let g=20;g--&&wantD()>n;){const o=topDialog();if(!o)break;if(o.id==='dView')vBack();else o.close()}}finally{popClose=false}}
-function goHash(v){try{history.replaceState({i:hIdx,d:0},'','#'+v)}catch(e){location.hash=v;return}route()}
+function goHash(v){try{history.replaceState({i:hIdx,d:0},'','#'+v);history.scrollRestoration='manual'}catch(e){location.hash=v;return}route()}
 {const s=history.state;hIdx=s?.i||0;if(s?.d>0)setTimeout(()=>travel(-s.d),0);else if(s?.i==null)try{history.replaceState({i:0,d:0},'')}catch(e){}}
+/* 키보드가 떠 있으면 먼저 내리고, 다 내려간 뒤 창을 닫음(내려가며 뒤 화면이 출렁이는 것이 보이지 않게). 키보드가 없으면 바로 */
+function kbUp(){const v=visualViewport,a=document.activeElement;return!!v&&innerWidth<=900&&v.scale<1.05&&innerHeight-v.height>120&&!!a?.matches?.('input,textarea')}
+let kbWait=0;
+function afterKb(f){if(kbWait)return;if(!kbUp())return f();document.activeElement.blur();const v=visualViewport,t0=performance.now();const go=()=>{if(performance.now()-t0<450&&(innerHeight-v.height>30||v.offsetTop>1)){kbWait=setTimeout(go,30);return}kbWait=0;if(baseY&&location.hash===baseY.h&&Math.abs(scrollY-baseY.y)>1)scrollTo(0,baseY.y);f()};kbWait=setTimeout(go,30)}
 function goBack(){
   if(!$('hits').hidden){$('hits').hidden=true;$('q').blur();return true}
   const open=topDialog();
-  if(open){if(open.id==='dView')vBack();else open.close();return true}
+  if(open){afterKb(()=>{if(!open.open)return;if(open.id==='dView')vBack();else{open._back=1;open.close()}});return true}
   if(hist.length>1){if(trav)setTimeout(()=>history.back(),200);else{clearTimeout(shrinkT);history.go(-1-nowD())}return true}
   if((hist[0]||'home')!=='home'){hist.length=0;goHash('home');return true}
   toast('첫 화면입니다.');return false}
@@ -1501,6 +1505,7 @@ let baseY=null,holdT=0,holdTo=null;try{history.scrollRestoration='manual'}catch(
 function holdStop(){holdT=0;holdTo=null}
 function holdPos(f,y){const id=holdT=Date.now()+Math.random();holdTo=y;const go=()=>{if(holdT===id)f()};go();requestAnimationFrame(go);for(const t of[60,140,260,420,650,900,1200,1600,2100])setTimeout(go,t);const vv=visualViewport;vv?.addEventListener('resize',go);vv?.addEventListener('scroll',go);setTimeout(()=>{vv?.removeEventListener('resize',go);vv?.removeEventListener('scroll',go);if(holdT===id)holdStop()},2200)}
 for(const x of['touchstart','wheel','keydown','mousedown'])addEventListener(x,holdStop,{passive:true,capture:true});
+document.addEventListener('submit',()=>{if(kbUp())document.activeElement.blur()},true);
 /* 창에서 다른 창으로 이어질 때(＋ → 수납, 빠른 수납 → 자세히 등): 앞 창을 닫지 않고 밑에 숨겨 두었다가, 뒤로·X·끌어내리기로 돌아오면 그대로 보임. 저장하면 함께 닫힘 */
 let nextUnder=null;
 function keepUnder(d){if(!d?.open)return;nextUnder=d;setTimeout(()=>{if(nextUnder===d){nextUnder=null;d.close()}},0)}
@@ -1517,19 +1522,25 @@ document.addEventListener('close',e=>{const d=e.target,V=$('dView');if(!(d insta
 /* 기기·브라우저 뒤로: 창이 열려 있으면 그 창부터, 아니면 이전 화면 */
 addEventListener('popstate',()=>{
   const s=history.state;
-  if(s?.i==null){try{history.replaceState({i:++hIdx,d:0},'')}catch(e){}return} /* 메뉴를 눌러 새 화면으로 간 것: 화면은 hashchange가 바꿈 */
+  if(s?.i==null){try{history.replaceState({i:++hIdx,d:0},'');history.scrollRestoration='manual'}catch(e){}return} /* 메뉴를 눌러 새 화면으로 간 것: 화면은 hashchange가 바꿈 */
   const prev=hIdx,same=location.hash===curHash;hIdx=s.i;
   if(trav){clearTimeout(trav);trav=setTimeout(settle,60);return}
   const w=wantD();
   if(s.i>prev){if(s.d>w)travel(w-s.d);return}
   if(w&&!same){trav=setTimeout(settle,1200);closeTo(w-1);travel(prev-s.i,true);return} /* 브라우저가 기록을 건너뛰어 다른 화면까지 감: 창 하나만 닫고 보던 화면으로 */
-  if(w>s.d)closeTo(s.d);else if(s.d>w)travel(w-s.d);
+  if(w>s.d)afterKb(()=>{if(wantD()>nowD())closeTo(nowD())});else if(s.d>w)travel(w-s.d);
 });
 /* 안드로이드 뒤로·Esc는 상세를 통째로 닫으려 하므로 한 단계씩만 */
 $('dView').addEventListener('cancel',e=>{if(e.target===$('dView')&&vstack.length>1){e.preventDefault();vBack()}});
 /* 키보드: Alt+← , 마우스 뒤로 버튼은 브라우저가 popstate로 보냄 */
 addEventListener('keydown',e=>{if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();goBack()}else if(e.key==='Escape'&&!$('hits').hidden){$('hits').hidden=true}});
-/* 왼쪽 끝 밀기는 아이폰·안드로이드가 스스로 '뒤로'를 하므로 따로 처리하지 않음(겹치면 두 번 뒤로 감) */
+/* 왼쪽 끝 밀기: 화면끼리 오갈 때는 아이폰이 하는 대로 둠. 창(고객·수정·수납 등)이 열려 있을 때만 직접 처리 —
+   아이폰에 맡기면 창 하나 닫는데 화면 전체가 옆으로 밀렸다 돌아옴. 막은 동안은 브라우저 '뒤로'가 생기지 않아 두 번 가지 않음 */
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){let e0=null;
+ addEventListener('touchstart',e=>{e0=null;if(e.touches.length!==1||!topDialog())return;const t=e.touches[0];if(t.clientX>26||!e.cancelable)return;e.preventDefault();e.stopPropagation();e0={x:t.clientX,y:t.clientY,dx:0,dy:0,t:performance.now(),el:e.target}},{passive:false,capture:true});
+ addEventListener('touchmove',e=>{if(!e0)return;if(e.cancelable)e.preventDefault();e.stopPropagation();const t=e.touches[0];e0.dx=t.clientX-e0.x;e0.dy=t.clientY-e0.y},{passive:false,capture:true});
+ addEventListener('touchend',e=>{const g=e0;e0=null;if(!g)return;e.stopPropagation();const ms=performance.now()-g.t;if(Math.abs(g.dx)<9&&Math.abs(g.dy)<9){if(ms<500){const c=g.el.closest?.('input,textarea,select');if(c&&c.type!=='checkbox'&&c.type!=='radio')c.focus();else g.el.click?.()}return} /* 밀지 않고 살짝 누른 것은 그대로 누름 */
+  if(g.dx>50&&g.dx>Math.abs(g.dy)*1.2)goBack()},{capture:true});addEventListener('touchcancel',()=>{e0=null},{capture:true})}
 const pageY={};addEventListener('scroll',()=>{if(route.v&&!holdRoute&&!holdT&&!topDialog()&&location.hash===curHash)pageY[route.v]=scrollY},{passive:true});
 function route(){
   if(holdRoute){if(location.hash===curHash)holdRoute=false;return}
@@ -2365,7 +2376,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-act],[data-cust],[data-loan],[data-payc],[data-fixclose],[data-fixallclose],[data-pay],[data-editpay],[data-close],[data-editcust],[data-newloan],[data-addnote],[data-delpay],[data-delloan],[data-delcust],[data-delnote],[data-editloan],[data-payoff],[data-reopen],[data-sale],[data-todo],[data-cst],[data-lst],[data-ob],[data-pp],[data-pw],[data-aw],[data-rcpt],[data-zoom],[data-waive],[data-refi],[data-wo],[data-mergec],[data-mergen],[data-preset],[data-msg],[data-spec],[data-ext],[data-cert],[data-ret],[data-unret],[data-forfeit],[data-tkt],[data-apfill],[data-contract],[data-cdone],[data-lawgo]');
   if(!t){const a=e.target.closest('#dMore a');if(a)$('dMore').close();return}
   const d=t.dataset;
-  if(d.close!==undefined){t.closest('dialog').close();return}
+  if(d.close!==undefined){const g=t.closest('dialog');afterKb(()=>{if(g.open){g._back=1;g.close()}});return}
   if(t.tagName==='A')e.preventDefault();
   if(t.closest('#hits')){$('hits').hidden=true;$('q').value=''}
   if(d.todo){todoTab=d.todo;todoShown=30;return render()}
