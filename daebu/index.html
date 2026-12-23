@@ -445,7 +445,7 @@ html.hid .calG i{filter:blur(6px)}
     <li><b>돈 받으면 수납</b>목록의 <span class="k">수납</span>을 누르면 받을 이자가 나옵니다. <span class="k">통장으로 받음</span>이나 <span class="k">현금으로 받음</span>만 누르면 끝입니다.</li>
     <li><b>매일 대시보드</b><span class="k">오늘 할 일</span>에서 연체·오늘 납입·약속을 위에서부터 처리합니다.</li>
   </ol>
-  <div class="bar" style="margin:18px 0 0"><input id="hq" class="grow" type="search" placeholder="궁금한 것 찾기 (예: 감면, 엑셀, 직원)" aria-label="사용 방법 찾기"></div>
+  <div class="bar" style="margin:18px 0 0"><input id="hq" class="grow" type="search" placeholder="궁금한 것 찾기 (예: 감면)" aria-label="사용 방법 찾기"></div>
   <div id="helpList">
   <details class="hs"><summary>빠른 수납·이자 달력·하루 마감</summary><div class="hb2">
     <ul><li><b>빠른 수납</b>: 홈·연체·달력의 <span class="k">수납</span>을 누르면 받을 이자가 계산되어 나옵니다. 받은 방법만 누르면 저장됩니다. 대출이 여러 건인 고객은 한 화면에서 한꺼번에 받습니다.</li>
@@ -1053,6 +1053,18 @@ n-b{white-space:nowrap}.tdN{line-height:1.45}.tdN .tag{vertical-align:1px}.tdA{f
  #overBody td:nth-child(2),#overBody td:nth-child(4){white-space:nowrap}#overBody td:nth-child(3){grid-column:3}
  #overBody td:nth-child(8){grid-column:1/-1}#overBody td:nth-child(9){grid-row:4;grid-column:1/-1}
  #overBody td:nth-child(9) .acts{flex-wrap:nowrap;justify-content:stretch}#overBody td:nth-child(9) .acts button{flex:1 1 auto;min-width:44px;padding-inline:6px}}
+/* 긴 이름·전화 두 개·큰 금액이 겹치거나 잘리지 않게 */
+.payRes>button{flex:none!important;height:auto!important;max-height:none!important;overflow-wrap:anywhere}
+@media(max-width:600px){
+ #custBody tr{grid-template-columns:minmax(0,1fr) auto}#custBody td:nth-child(1),#custBody td:nth-child(2){grid-column:1;min-width:0;overflow-wrap:anywhere}#custBody td:nth-child(4),#custBody td:nth-child(5){grid-column:2;align-self:start}#custBody .ctel{white-space:normal}
+ #overBody tr:not(:has(td.empty)){display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}#overBody tr:not(:has(td.empty))::before{content:"";order:3;flex:0 0 100%;margin-top:-3px}
+ #overBody td:nth-child(1){order:1;flex:1 1 0;min-width:0;overflow-wrap:anywhere}#overBody td:nth-child(5){order:2;flex:none}#overBody td:nth-child(2){order:4}#overBody td:nth-child(4){order:5}#overBody td:nth-child(3){order:6;margin-inline-start:auto}
+ #overBody td:nth-child(8){order:7;flex:0 0 100%;min-width:0}#overBody td:nth-child(9){order:8;flex:0 0 100%}
+ #loanBody td:nth-child(2),#payBody td:nth-child(2){overflow-wrap:anywhere}
+ #dPay .strip,#dPayoff .strip{display:flex;flex-wrap:wrap}#dPay .strip div,#dPayoff .strip div{flex:1 1 auto}
+}
+@media(max-width:345px){.calG{gap:3px}.calG button{padding-inline:0!important}.calG i{font-size:11px;letter-spacing:-.05em}}
+#v-help li,#v-help p,#v-help summary{word-break:keep-all;overflow-wrap:anywhere}
 #custBody .ctel a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--mute) 55%,transparent)}
 @media(max-width:600px){#dPay .strip,#dPayoff .strip{grid-template-columns:repeat(3,auto)}#dPay .strip div,#dPayoff .strip div{padding-inline:10px 6px}#dPay .strip b,#dPayoff .strip b{font-size:clamp(13px,3.9vw,16px);white-space:nowrap}}
 html,body{overflow-x:clip}
