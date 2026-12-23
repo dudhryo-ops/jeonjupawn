@@ -1312,6 +1312,19 @@ function actText(col,d){const ed=d.createdAt&&d.updatedAt&&d.createdAt!==d.updat
   if(col==='deposits')return d.names?'항상 제외할 이름을 고쳤습니다':d.sync?'통장 내역을 확인했습니다':`통장 입금 ${d.name||''} ${won(d.amount)}${d.skip?' 제외':''}`;
   return`매도·매입 · ${d.name||''} ${d.item||''}`}
 
+/* 최근 활동: 처음 적은 때와 나중에 고친 때를 따로 보여 줌(고쳐도 처음 기록의 자리는 그대로). 통장 입금을 '이미 적은 돈'으로 확인한 것도 포함 */
+const actEvents=()=>cached('acts',()=>{const o=[];
+  for(const col of COLS)for(const d of Object.values(S[col])){if(!d.updatedAt)continue;const w=d.updatedBy||'';
+    if(col==='deposits'){if(+d.book>0&&!d.sync)o.push({col,d,k:'book',t:d.updatedAt,w});continue}
+    if(d.createdAt)o.push({col,d,k:'new',t:d.createdAt,w:d.createdBy||''});
+    if(d.createdAt!==d.updatedAt)o.push({col,d,k:'edit',t:d.updatedAt,w})}
+  return o.sort((a,b)=>a.t<b.t?1:a.t>b.t?-1:a.d.id<b.d.id?1:a.d.id>b.d.id?-1:0)});
+function actLine(col,d,k,cid){
+  if(col==='deposits')return`통장 입금 확인 ${won(d.amount)} · ${cid?custName(cid):d.name||'이름 없음'} (이미 적은 돈)`;
+  if(k==='new')return actText(col,{...d,updatedAt:d.createdAt});
+  if(col==='payments'&&d.depId&&!String(d.id).startsWith('pd'))return`수납 통장 확인 ${won(d.amount)} · ${custName(S.loans[d.loanId]?.customerId)}`;
+  return actText(col,d)+(col==='notes'?' (수정)':'')}
+
 async function boot(){
   try{
     const c=window.claude;
@@ -1468,7 +1481,7 @@ document.addEventListener('focusin',e=>{const c=e.target.closest?.('.col');if(c)
 document.addEventListener('pointerout',e=>{const ch=e.target.closest?.('.ch');if(ch&&!ch.contains(e.relatedTarget))ch.querySelector('.tip').hidden=true});
 
 let Q_OVER=[],Q_TODO=[];
-let todoTab='all',custSt='',loanSt='',overB='',payP='month',actWho='',payWho='';
+let todoTab='all',custSt='',loanSt='',overB='',payP='month',actShown=12,actWho='',payWho='';
 let saleShown=300,loanShown=300,overShown=200;
 
 function draw(){for(const a of document.querySelectorAll('a[href="#sales"]'))a.hidden=!useSales();
@@ -1536,14 +1549,12 @@ function draw(){for(const a of document.querySelectorAll('a[href="#sales"]'))a.h
 
   // 최근 활동
   if(!$('v-home').hidden){
-    const acts=[];for(const col of COLS)if(col!=='deposits')for(const d of Object.values(S[col]))if(d.updatedAt)acts.push([col,d]);
-    acts.sort((a,b)=>a[1].updatedAt<b[1].updatedAt?1:-1);
-    const who={};for(const[,d]of acts.slice(0,300))who[d.updatedBy||'']=(who[d.updatedBy||'']||0)+1;
+    const acts=actEvents(),who={};for(const v of acts.slice(0,300))who[v.w]=1;
     const wk=Object.keys(who);if(actWho&&!who[actWho])actWho='';
     $('actP').innerHTML=wk.length>1?`<button class="pill ${actWho?'':'on'}" data-aw="">전체</button>`+wk.map(k=>`<button class="pill ${actWho===k?'on':''}" data-aw="${esc(k)}">${esc(by(k)||'알 수 없음')}</button>`).join(''):'';
-    const al=acts.filter(([,d])=>!actWho||(d.updatedBy||'')===actWho).slice(0,12);
-    $('actList').innerHTML=al.length?al.map(([col,d])=>{const L=col==='payments'?S.loans[d.loanId]:col==='loans'?d:null,cid=col==='customers'?d.id:(L?.customerId||d.customerId);
-      return`<li><span class="tag ${d.updatedBy===me?'':'acc'}" style="min-width:3.5em;text-align:center">${esc(by(d.updatedBy)||'?')}</span><div class="main">${esc(actText(col,d))}<div class="sub">${esc(locT(d.updatedAt))} · ${esc(rel(d.updatedAt))}</div></div>${L?`<button class="sm" data-loan="${esc(L.id)}">보기</button>`:cid&&S.customers[cid]?`<button class="sm" data-cust="${esc(cid)}">보기</button>`:''}</li>`}).join(''):'<li class="empty">아직 활동 기록이 없습니다.</li>';
+    const al0=acts.filter(v=>!actWho||v.w===actWho),al=al0.slice(0,actShown);
+    $('actList').innerHTML=al.length?al.map(({col,d,k,t,w})=>{const L=col==='payments'?S.loans[d.loanId]:col==='loans'?d:null,dc=col==='deposits'?depCust(d).cs:null,cid=dc?(dc.length===1?dc[0]:''):col==='customers'?d.id:(L?.customerId||d.customerId);
+      return`<li><span class="tag ${w===me?'':'acc'}" style="min-width:3.5em;text-align:center">${esc(by(w)||'?')}</span><div class="main">${esc(actLine(col,d,k,cid))}<div class="sub">${esc(locT(t))} · ${esc(rel(t))}</div></div>${L?`<button class="sm" data-loan="${esc(L.id)}">보기</button>`:cid&&S.customers[cid]?`<button class="sm" data-cust="${esc(cid)}">보기</button>`:''}</li>`}).join('')+(al0.length>actShown?'<li style="justify-content:center"><button class="sm" id="actMore">더 보기</button></li>':''):'<li class="empty">아직 활동 기록이 없습니다.</li>';
   }
 
   }
@@ -2202,7 +2213,7 @@ document.addEventListener('click',async e=>{
   if(d.ob!==undefined){overB=d.ob;overShown=200;return render()}
   if(d.pp){payP=d.pp;return render()}
   if(d.pw!==undefined){payWho=d.pw;return render()}
-  if(d.aw!==undefined){actWho=d.aw;return render()}
+  if(d.aw!==undefined){actWho=d.aw;actShown=12;return render()}
   if(d.act){const dl=t.closest('dialog');if(dl)dl.close()}
   if(d.act==='add')return $('dAdd').showModal();
   if(d.act==='more')return $('dMore').showModal();
@@ -2692,6 +2703,7 @@ $('v-bank').addEventListener('click',async e=>{const b=e.target.closest('[data-d
     if(a==='alllink'){const o=[],sk=[];let n=0;for(const[x]of depAll().filter(x=>x[1].k==='dup')){const p=depPlan(x);if(p.old){sk.push(x);await put('deposits',{...x,book:(+x.book||0)+depRest(x)});n++}else if(p.dup){o.push(...await link(x,p));n++}}return toast(`${n}건을 이미 적은 돈으로 정리했습니다.`,[['되돌리기',async()=>{await unlink(o)();for(const x of sk)await put('deposits',{...x,book:+x.book||0})}]])}
     if(a==='allskip'){const l=depAll().filter(x=>x[1].k==='none').map(x=>x[0]);await Promise.all(l.map(x=>put('deposits',{...x,skip:true})));return toast(`${l.length}건을 제외했습니다.`,[['되돌리기',()=>Promise.all(l.map(x=>put('deposits',{...x,skip:false})))]])}
   }finally{bkBusy=false}});
+$('actList').addEventListener('click',e=>{if(e.target.closest('#actMore')){actShown+=20;render()}});
 $('bankCard').addEventListener('click',()=>{bkTab='new';location.hash='bank'});
 /* 은행 거래내역 파일 읽기: 은행마다 칸 이름이 달라 제목 줄을 찾아 맞춤 */
 function readStmt(rows){const H=x=>String(x??'').replace(/\s|\(.*?\)|\[.*?\]/g,'');let h=-1,C={};
