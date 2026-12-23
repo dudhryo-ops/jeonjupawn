@@ -5,6 +5,7 @@
   'use strict';
   // 다른 사이트 안에 몰래 끼워 넣어 누르게 하는 공격 차단
   if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href } catch (e) {} return }
+  if (window.DAEBU_DEMO) return; // 연습 장부(?demo)는 서버에 연결하지 않음
   const LS_CFG = 'daebu-supa-cfg';
   const CFG = Object.assign({}, window.DAEBU_CFG || {});
   try { const s = JSON.parse(localStorage.getItem(LS_CFG) || 'null'); if (s && s.url && !CFG.url) { CFG.url = s.url; CFG.key = s.key } } catch (e) {}
@@ -111,6 +112,7 @@
       <button id="sgGo">${up ? '가입하기' : '로그인'}</button>
       <button class="sub" id="sgSw">${up ? '이미 가입했어요 · 로그인' : '처음 쓰시나요? 가입하기'}</button>
       ${up ? '' : '<button class="sub" id="sgFg">비밀번호를 잊었어요</button>'}
+      ${up ? '' : '<a class="sub" href="?demo" style="display:block;text-align:center;color:var(--mute,#6b7684);font-size:15px;padding:10px;text-decoration:none">로그인 없이 체험해 보기</a>'}
       <div class="msg" id="sgM"></div>`);
     const M = g.querySelector('#sgM'), go = g.querySelector('#sgGo');
     if (note) { M.textContent = note; M.className = 'msg ok' }

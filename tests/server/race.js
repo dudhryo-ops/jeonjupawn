@@ -1,0 +1,20 @@
+const gw=require('./gw'),gen=require('./gen'),{chromium,devices}=require('/opt/npm-tools/node_modules/playwright');
+(async()=>{const sv=await gw('legacy',8205,require('path').resolve(__dirname,'../../daebu'));const A=sv.admin;const u=[];for(const e of['a@t','b@t'])u.push((await A.query("insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id",[e,{name:e}])).rows[0].id);await A.query("update members set active=true");
+await A.query("alter table docs disable trigger user");await A.query("insert into docs(col,id,data) select col,id,data from json_populate_recordset(null::docs,$1)",[JSON.stringify(gen(60))]);await A.query("alter table docs enable trigger user");
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});const open=async(i,o)=>{const x=await b.newContext({locale:'ko-KR',timezoneId:'Asia/Seoul',...o});await x.addInitScript(s=>localStorage.setItem('daebu-auth',s),JSON.stringify(gw.session(u[i],'t')));const p=await x.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/ERR_/.test(m.text())&&p.errs.push(m.text()));await p.goto('http://localhost:8205/');await p.waitForFunction(()=>!document.querySelector('#sbGate')&&document.querySelector('#kBalS')?.textContent.includes('건'),null,{timeout:20000});return p};
+const {defaultBrowserType,...ph}=devices['iPhone 15 Pro'];const p1=await open(0,{viewport:{width:1280,height:850}}),p2=await open(1,ph);
+let bad=0;const ck=(l,ok,x='')=>{if(!ok)bad++;console.log(ok?'OK ':'XX ',l,x)};const cnt=async()=>+(await A.query("select count(*) n from docs where col='payments'")).rows[0].n;
+await p1.evaluate(()=>location.hash='overdue');await p1.waitForTimeout(500);await p2.evaluate(()=>location.hash='overdue');await p2.waitForTimeout(500);
+const ref=await p1.evaluate(()=>document.querySelector('#overBody [data-qpay]').dataset.qpay);const n0=await cnt();
+for(const p of[p1,p2]){await p.evaluate(r=>openQuick(r),ref);await p.waitForTimeout(600)}
+await p1.click('[data-qkway="계좌이체"]');await p1.waitForTimeout(1200);const n1=await cnt();ck('사장 PC 수납 저장',n1>n0,n1-n0+'건');
+await p2.tap('[data-qkway="현금"]');await p2.waitForTimeout(1200);ck('직원 폰 같은 돈 두 번 막기',await cnt()===n1,await p2.evaluate(()=>document.querySelector('#toast').innerText));
+await p1.evaluate(()=>{});ck('직원 폰 연체 목록에 바로 반영',!(await p2.evaluate(r=>!!document.querySelector(`#overBody [data-qpay="${r}"]`),ref)));
+// 두 번 빠르게 누르기
+const r2=await p1.evaluate(()=>document.querySelector('#overBody [data-qpay]').dataset.qpay);await p1.evaluate(r=>openQuick(r),r2);await p1.waitForTimeout(500);const n2=await cnt(),k=await p1.evaluate(()=>document.querySelectorAll('#qkB input:checked').length);await p1.evaluate(()=>{const x=document.querySelector('[data-qkway="계좌이체"]');x.click();x.click();x.click()});await p1.waitForTimeout(1200);ck('빠르게 세 번 눌러도 한 번만',await cnt()-n2===k,`${await cnt()-n2}/${k}`);
+await p1.locator('#toast button').first().click();await p1.waitForTimeout(1200);ck('되돌리기 서버까지',await cnt()===n2);
+// 직원 권한: 되돌리기·달력·마감
+await p2.evaluate(()=>location.hash='cal');await p2.waitForTimeout(600);ck('직원 폰 달력',await p2.evaluate(()=>document.querySelectorAll('#calG .g').length)>0);
+const r3=await p2.evaluate(()=>{const b=document.querySelector('#calD [data-qpay]');return b?.dataset.qpay});await p2.evaluate(()=>location.hash='overdue');await p2.waitForTimeout(500);const r4=r3||await p2.evaluate(()=>document.querySelector('#overBody [data-qpay]').dataset.qpay);await p2.evaluate(r=>openQuick(r),r4);await p2.waitForTimeout(600);const n3=await cnt();await p2.tap('[data-qkway="현금"]');await p2.waitForTimeout(1000);ck('직원이 받은 돈 저장',await cnt()>n3);await p2.locator('#toast button').first().tap();await p2.waitForTimeout(1200);ck('직원이 바로 되돌리기',await cnt()===n3);
+await p1.evaluate(()=>location.hash='payments');await p1.waitForTimeout(400);await p1.click('#dayBtn');await p1.waitForTimeout(500);console.log(await p1.inputValue('#dyT'));
+ck('화면 오류 없음',!p1.errs.length&&!p2.errs.length,p1.errs.concat(p2.errs).slice(0,4));console.log('실패',bad);process.exit()})().catch(e=>{console.error(e);process.exit(1)})
