@@ -310,7 +310,7 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
 <section id="v-bank" hidden><main>
 <style>
 .bkLink{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border-radius:10px;background:var(--acc2);color:var(--acc);font-weight:700;text-decoration:none}
-.bkUp{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;position:relative;overflow:hidden}.bkUp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.bkUp:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.bkUp{order:3;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;position:relative;overflow:hidden}.bkUp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.bkUp:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .bkMsg.hot{background:var(--ambbg);color:var(--amb);font-weight:600}
 .bkSync{display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:14px;color:var(--mute)}.bkSync b{color:var(--ink);font-size:16px}.bkSync.old{border-left-color:var(--amb)}.bkSync.old span:last-child{color:var(--amb);font-weight:600}
 .bkSum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}.bkSum span{display:block;font-size:13px;color:var(--mute)}.bkSum b{font-size:16px}.bkSum .ok{color:var(--ok)}.bkSum .amb{color:var(--amb)}@media(max-width:600px){.bkSum{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -320,9 +320,9 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
 .bkM{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px}.bkM.note{background:none;padding:0}.bkC{border:0;background:none;padding:4px 0;min-height:0;font-weight:700;color:var(--acc);text-align:start}.bkW{color:var(--amb);font-weight:600}
 .bkB{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.bkB .sm{min-height:40px;padding:0 14px}.bkB .pri{min-width:92px}
 .bkE{line-height:1.7}.bkE>b{font-size:17px}.bkE ol{margin:10px 0;padding-left:22px}
-@media(max-width:600px){#v-bank .ph .act,.bkUp{width:100%;margin-left:0}#v-payments .ph .act{width:100%;margin-left:0}#v-payments .ph .act>*{flex:1;justify-content:center}}
+@media(max-width:600px){#v-bank .ph .act{width:100%;margin-left:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}#bkPaste{grid-column:1/-1;min-height:48px}#bkShare{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:46px}.bkUp{padding:0 8px}#v-payments .ph .act{width:100%;margin-left:0}#v-payments .ph .act>*{flex:1;justify-content:center}}
 </style>
-  <div class="ph"><div><h1>입금 확인</h1><p>통장에 들어온 돈을 고객과 맞춰 한 번에 수납합니다.</p></div><div class="act"><label class="bkUp">통장 내역 올리기<input id="bkFile" type="file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" aria-label="통장 내역 파일 올리기"></label></div></div>
+  <div class="ph"><div><h1>입금 확인</h1><p>통장에 들어온 돈을 고객과 맞춰 한 번에 수납합니다.</p></div><div class="act"><button class="pri" id="bkPaste">복사한 내역 붙여넣기</button><button id="bkShare">공유</button><label class="bkUp">파일 올리기<input id="bkFile" type="file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" aria-label="통장 내역 파일 올리기"></label></div></div>
   <p class="bkMsg" id="bkMsg" role="status" hidden></p>
   <div class="bkSync" id="bkSync" hidden></div>
   <div class="bkSum" id="bkSum" hidden></div>
@@ -408,10 +408,10 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
   <div class="bar" style="margin:18px 0 0"><input id="hq" class="grow" type="search" placeholder="궁금한 것 찾기 (예: 감면, 엑셀, 직원)" aria-label="사용 방법 찾기"></div>
   <div id="helpList">
   <details class="hs"><summary>통장 입금 확인 (자동 맞추기)</summary><div class="hb2">
-    <ul><li>은행 인터넷뱅킹에서 거래내역을 엑셀로 받아 <span class="k">입금 확인</span> → <span class="k">통장 내역 올리기</span>에 넣으면, 입금자명과 금액으로 고객과 대출을 찾습니다.</li>
+    <ul><li>은행 인터넷뱅킹에서 거래내역을 엑셀로 받아 <span class="k">입금 확인</span> → <span class="k">파일 올리기</span>에 넣거나, 은행 문자·거래내역 글자를 복사해 <span class="k">복사한 내역 붙여넣기</span>에 넣으면, 입금자명과 금액으로 고객과 대출을 찾습니다.</li>
     <li><b>바로 수납할 수 있어요</b>는 이름과 금액이 모두 맞는 입금입니다. <span class="k">모두 수납</span>으로 한 번에 처리하고, 잘못 눌렀으면 <span class="k">되돌리기</span>를 누르세요.</li>
     <li>가족 이름으로 들어온 돈은 <span class="k">고객 고르기</span>로 한 번 연결하면 다음부터 알아서 찾습니다. 기억한 이름은 고객 정보의 "다른 입금자명"에서 고칠 수 있습니다.</li>
-    <li>기간이 겹치는 파일을 다시 올려도 같은 입금은 한 번만 들어갑니다. 고객과 상관없는 돈은 <span class="k">제외</span>를 누르세요.</li>
+    <li>기간이 겹치는 파일을 다시 올려도 같은 입금은 한 번만 들어갑니다. <span class="k">공유</span>를 누르면 오늘 누구를 수납했는지 카톡 등으로 보낼 수 있습니다. 고객과 상관없는 돈은 <span class="k">제외</span>를 누르세요.</li>
     <li>화면 위쪽에 <b>통장을 어디까지 확인했는지</b> 나옵니다. 아직 확인 안 한 입금이 있는 고객은 연체 목록과 안내문에 표시되니, 이미 보낸 사람에게 독촉하지 않게 먼저 확인하세요.</li></ul>
   </div></details>
   <details class="hs"><summary>대출 등록</summary><div class="hb2">
@@ -739,6 +739,19 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
   <textarea id="msgT" rows="6"></textarea>
   <p class="warn" id="msgWarn" hidden style="margin:8px 0 0"></p>
   <div class="dlgbar"><a class="btnl" id="msgSms" href="#" hidden>문자 앱으로 보내기</a><button id="msgCopy">복사</button><button class="pri" id="msgNext" hidden>다음 사람</button></div></div></dialog>
+
+<!-- 입금 붙여넣기 · 공유 -->
+<dialog id="dPaste" class="modal"><div class="body"><h3>통장 내역 붙여넣기</h3>
+  <p class="note" style="margin-top:0">은행 입금 문자, 거래내역 글자, 엑셀 칸을 복사해서 그대로 붙여 넣으세요.</p>
+  <textarea id="psT" rows="7" placeholder="12/21 10:50 홍길동 100,000원" aria-label="통장 내역"></textarea>
+  <div id="psOut" role="status" style="margin-top:10px"></div>
+  <div class="dlgbar"><button class="pri" id="psGo" disabled>넣기</button></div></div></dialog>
+<dialog id="dShare" class="modal"><div class="body"><h3>공유</h3>
+  <div class="pills" id="shP" style="margin-bottom:10px"></div>
+  <textarea id="shT" rows="9" aria-label="공유할 내용"></textarea>
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-top:10px"><input type="checkbox" id="shM" style="width:22px;min-height:22px;margin:0">이름 가운데 가리기</label>
+  <p class="note">고객 이름과 금액이 들어 있으니 받는 사람을 꼭 확인하세요.</p>
+  <div class="dlgbar"><button id="shC">복사</button><button class="pri" id="shGo">보내기</button></div></div></dialog>
 
 <!-- 상세 보기 -->
 <dialog id="dView" class="drawer"><div class="dtop"><button class="back" id="vBack" aria-label="뒤로"><svg><use href="#i-back"/></svg><span>뒤로</span></button></div><div id="vBody" tabindex="-1" autofocus style="outline:none"></div></dialog>
@@ -2297,7 +2310,7 @@ const depList=()=>Object.values(S.deposits).filter(d=>!d.sync);
 function depSync(){const y=S.deposits.sync;if(!y||!y.upto)return null;const auto=y.src==='bank',at=y.at||y.updatedAt,age=(Date.now()-Date.parse(at))/36e5,[D,H]=y.upto.split(' '),gap=days(D,today());
   return{to:`${depWhen({date:D,time:H||''})}`,at:locT(at).slice(5).replace('-','/'),rel:rel(at),auto,n:y.n||0,old:auto?age>2.5:gap>=2,gap}}
 function drawSync(){const y=depSync(),b=$('bkSync');b.hidden=!y;if(!y)return;b.classList.toggle('old',y.old);
-  b.innerHTML=`<b>${esc(y.to)}까지 확인했어요</b><span>${y.auto?'자동 확인':'파일 올림'} ${esc(y.at)} · 새 입금 ${y.n}건</span><span>${y.old?(y.auto?'자동 확인이 늦어지고 있어요. 은행 연결을 봐 주세요.':`그 뒤 ${y.gap}일 동안 들어온 돈은 아직 모릅니다. 새 통장 내역을 올려 주세요.`):'그 뒤에 들어온 돈은 다음에 확인할 때 나타나요.'}</span>`}
+  b.innerHTML=`<b>${esc(y.to)}까지 확인했어요</b><span>${y.auto?'자동 확인':'마지막으로 넣음'} ${esc(y.at)} · 새 입금 ${y.n}건</span><span>${y.old?(y.auto?'자동 확인이 늦어지고 있어요. 은행 연결을 봐 주세요.':`그 뒤 ${y.gap}일 동안 들어온 돈은 아직 모릅니다. 새 통장 내역을 넣어 주세요.`):'그 뒤에 들어온 돈은 다음에 확인할 때 나타나요.'}</span>`}
 const depPays=()=>cached('dp',()=>{const m={};for(const p of Object.values(S.payments))if(p.depId)(m[p.depId]||=[]).push(p);return m});
 const depRest=d=>Math.max(0,(+d.amount||0)-(depPays()[d.id]||[]).reduce((s,p)=>s+(+p.amount||0),0));
 const depSt=d=>depRest(d)<=0?'done':d.skip?'skip':'new';
@@ -2423,12 +2436,12 @@ function drawBank(){drawSync();depSum();
   const D=depList(),A=depAll(),done=D.filter(d=>depSt(d)==='done'),skip=D.filter(d=>depSt(d)==='skip');
   $('bkPills').hidden=!D.length;$('bkPills').innerHTML=[['new','확인할 입금',A.length],['done','수납함',done.length],['skip','제외함',skip.length]].map(([k,l,n])=>`<button class="pill ${bkTab===k?'on':''}" data-dep="tab:${k}">${l} <b>${n}</b></button>`).join('');
   let h='';const more=n=>n>bkShown?`<button class="sm" style="margin-top:10px" data-dep="more:">${n-bkShown}건 더 보기</button>`:'';
-  if(!D.length)h=`<div class="card bkE"><b>통장 내역을 올리면 누가 보냈는지 찾아 드려요</b><ol><li>은행 인터넷뱅킹에서 <b>거래내역 조회</b> → <b>엑셀로 받기</b></li><li>위의 <b>통장 내역 올리기</b>를 눌러 그 파일 고르기</li><li>맞는지 보고 <b>수납</b> 누르기</li></ol><p class="note">같은 파일을 다시 올려도 겹쳐 들어가지 않아요. 출금 내역과 통장 잔액은 저장하지 않아요.</p></div>`;
+  if(!D.length)h=`<div class="card bkE"><b>통장 내역을 넣으면 누가 보냈는지 찾아 드려요</b><ol><li>은행 입금 문자나 거래내역 글자를 <b>복사</b></li><li>위의 <b>복사한 내역 붙여넣기</b> 누르기 (은행 엑셀은 <b>파일 올리기</b>)</li><li>맞는지 보고 <b>수납</b> 누르기</li></ol><p class="note">같은 내역을 다시 넣어도 겹쳐 들어가지 않아요. 출금 내역과 통장 잔액은 저장하지 않아요.</p></div>`;
   else if(bkTab==='new'){
     const G=[['ok','바로 수납할 수 있어요','이름과 금액이 모두 맞아요','allok','모두 수납'],['check','확인해 주세요','금액이나 이름을 한 번 봐 주세요'],['dup','이미 적은 수납 같아요','장부에 이미 적힌 돈과 겹쳐요','alllink','모두 이미 적음'],['none','누구인지 모르겠어요','가족 이름이나 다른 돈일 수 있어요','allskip','모두 제외']];
     for(const[k,t,s,a,l]of G){const x=A.filter(r=>r[1].k===k);if(!x.length)continue;
       h+=`<div class="card bkG"><div class="bkH"><div><b>${t} <span class="num">${x.length}건</span></b><span class="note">${s} · 합계 ${won(x.reduce((q,r)=>q+depRest(r[0]),0))}</span></div>${a&&x.length>1?`<button class="${k==='ok'?'pri':''}" data-dep="${a}:">${l}</button>`:''}</div><ul class="list">${x.slice(0,bkShown).map(r=>depRow(...r)).join('')}</ul>${more(x.length)}</div>`}
-    if(!h)h='<div class="card bkE"><b>모두 확인했어요</b><p class="note">새 통장 내역을 올리면 여기에 나타나요.</p></div>'}
+    if(!h)h='<div class="card bkE"><b>모두 확인했어요</b><p class="note">새 통장 내역을 넣으면 여기에 나타나요.</p></div>'}
   else{const x=(bkTab==='done'?done:skip).sort((a,b)=>depSort(b,a));
     h=x.length?`<div class="card bkG"><ul class="list">${x.slice(0,bkShown).map(d=>`<li class="bk"><div class="bkT"><div><b>${esc(d.name||'이름 없음')}</b><span class="note">${esc(depWhen(d))}</span></div><b class="num bkA">${won(d.amount)}</b></div>${(depPays()[d.id]||[]).map(p=>{const L=S.loans[p.loanId]||{};return`<div class="bkM"><button class="bkC" data-loan="${esc(L.id||'')}">${esc(custName(L.customerId))} · ${esc(L.no||'')}</button><div class="bkP note">이자 ${won(pInt(p))} · 원금 ${won(pPrin(p))}${p.createdBy?' · '+esc(by(p.createdBy)):''}</div></div>`}).join('')}<div class="bkB"><button class="sm" data-dep="${bkTab==='done'?'undo':'unskip'}:${esc(d.id)}">${bkTab==='done'?'수납 취소':'다시 확인하기'}</button></div></li>`).join('')}</ul>${more(x.length)}</div>`:'<div class="card bkE note">아직 없어요.</div>'}
   $('bkBody').innerHTML=h}
@@ -2480,26 +2493,75 @@ function readStmt(rows){const H=x=>String(x??'').replace(/\s|\(.*?\)|\[.*?\]/g,'
   return out}
 const h32=s=>{let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
 /* 같은 입금은 언제 누가 올려도 같은 번호가 되게 해서 겹치지 않음. 같은 시각·이름·금액이 정말 두 건이면 순번으로 구분 */
-function depNews(list){const cnt={},out=[];let old=0;const ix={},used=new Set(),K=x=>x.date+'|'+String(x.time||'').slice(0,5)+'|'+x.amount;for(const d of depList())if(d.time)(ix[K(d)]||=[]).push(d);
-  for(const x of list){const nb=depBare(x.name),same=x.time&&(ix[K(x)]||[]).find(d=>{if(used.has(d.id))return false;const b=depBare(d.name);return!nb||!b||b===nb||(Math.min(b.length,nb.length)>2&&(b.startsWith(nb)||nb.startsWith(b)))});
+function depNews(list){const cnt={},out=[];let old=0;const ix={},used=new Set(),K=x=>x.date+'|'+x.amount,hm=x=>String(x.time||'').slice(0,5);for(const d of depList())(ix[K(d)]||=[]).push(d);
+  for(const x of list){const nb=depBare(x.name),same=(ix[K(x)]||[]).find(d=>{if(used.has(d.id)||(x.time&&d.time&&hm(x)!==hm(d)))return false;const b=depBare(d.name);return!nb||!b||b===nb||(Math.min(b.length,nb.length)>2&&(b.startsWith(nb)||nb.startsWith(b)))});
     if(same){used.add(same.id);old++;continue}
     const k=[x.date,String(x.time||'').slice(0,5),x.amount,depRaw(x.name)||x.name].join('|'),mk=n=>'b'+x.date.replace(/-/g,'')+h32(k)+h32('#'+k)+(n>1?'-'+n:'');let n=1;
-    while(cnt[mk(n)]||(x.time&&S.deposits[mk(n)]))n++;const id=mk(n);cnt[id]=1;if(S.deposits[id]){old++;continue}out.push({id,...x,src:'file'})}return{out,old}}
+    while(cnt[mk(n)]||S.deposits[mk(n)])n++;const id=mk(n);cnt[id]=1;out.push({id,...x,src:'file'})}return{out,old}}
 async function readBook(f){const buf=await f.arrayBuffer(),u=new Uint8Array(buf);
   if((u[0]===0x50&&u[1]===0x4b)||(u[0]===0xd0&&u[1]===0xcf))return XLSX.read(buf);let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('euc-kr').decode(buf)}return XLSX.read(t,{type:'string',raw:true})}
+async function takeDeps(list,upto,from,say){
+  const old0=S.deposits.sync?.upto||'';if(upto.slice(0,10)>today())upto=today();
+  const mark=n=>upto&&(upto>=old0||!old0)?put('deposits',{...(S.deposits.sync||{id:'sync',sync:true}),upto,at:new Date().toISOString(),src:'file',n}):null;
+  const hole=old0&&from&&days(old0.slice(0,10),from.slice(0,10))>3?` 앞서 확인한 ${md2(old0)}과 이번 내역의 첫 거래 ${md2(from)} 사이가 비어 있습니다. 그 기간의 내역도 올려 주세요.`:'';
+  if(!list.length){await mark(0);return say('입금 내역이 없습니다.'+hole)}
+  const{out,old}=depNews(list);for(let i=0;i<out.length;i+=50){say(`${i} / ${out.length}건 넣는 중…`);await Promise.all(out.slice(i,i+50).map(o=>put('deposits',o)))}
+  await mark(out.length);bkTab='new';render();say((out.length?`입금 ${out.length}건을 가져왔습니다.${old?` 이미 있는 ${old}건은 건너뛰었습니다.`:''}`:`새 입금이 없습니다. ${old}건 모두 이미 들어 있습니다.`)+hole)}
 $('bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const say=t=>{$('bkMsg').textContent=t;$('bkMsg').hidden=!t};
   if(!loaded){e.target.value='';return toast('장부를 불러온 다음에 올려 주세요.')}say('파일을 읽는 중…');
   try{await loadXLSX()}catch(x){e.target.value='';return say('엑셀 도구를 불러오지 못했습니다. 인터넷 연결을 확인하세요.')}
   let wb;try{wb=await readBook(f)}catch(x){return say(/password|encrypt/i.test(x.message||'')?'비밀번호가 걸린 파일입니다. 은행에서 받을 때 비밀번호 없이 받거나, 엑셀에서 비밀번호를 푼 뒤 올려 주세요.':'파일을 읽지 못했습니다. 은행에서 받은 엑셀(xls·xlsx)이나 CSV 파일인지 확인해 주세요.')}finally{e.target.value=''}
   let list=null,upto='',from='';for(const n of wb.SheetNames){const r=readStmt(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}));if(r){(list||=[]).push(...r);if(r.upto>upto)upto=r.upto;if(r.from&&(!from||r.from<from))from=r.from}}
   if(!list)return say('거래일과 입금액 칸을 찾지 못했습니다. 은행 거래내역 파일이 맞는지 확인해 주세요.');
-  const old0=S.deposits.sync?.upto||'';if(upto.slice(0,10)>today())upto=today();
-  const mark=n=>upto&&(upto>=old0||!old0)?put('deposits',{...(S.deposits.sync||{id:'sync',sync:true}),upto,at:new Date().toISOString(),src:'file',n}):null;
-  const hole=old0&&from&&days(old0.slice(0,10),from.slice(0,10))>3?` 앞서 확인한 ${md2(old0)}과 이 파일의 첫 거래 ${md2(from)} 사이가 비어 있습니다. 그 기간의 내역도 올려 주세요.`:'';
-  if(!list.length){await mark(0);return say('이 파일에는 입금 내역이 없습니다.'+hole)}
-  const{out,old}=depNews(list);for(let i=0;i<out.length;i+=50){say(`${i} / ${out.length}건 넣는 중…`);await Promise.all(out.slice(i,i+50).map(o=>put('deposits',o)))}
-  await mark(out.length);bkTab='new';render();say((out.length?`입금 ${out.length}건을 가져왔습니다.${old?` 이미 있는 ${old}건은 건너뛰었습니다.`:''}`:`새 입금이 없습니다. ${old}건 모두 이미 들어 있습니다.`)+hole)});
+  await takeDeps(list,upto,from,say)});
 
+
+/* ---------- 붙여넣기 ---------- 표(엑셀·CSV), 한 줄에 한 건, 은행 문자, 여러 줄로 복사된 거래내역을 읽음 */
+function readPaste(text){text=String(text||'').normalize('NFKC').replace(/\r/g,'').replace(/[\u2212\u2013]/g,'-').replace(/\u00a0/g,' ');
+  const L=text.split('\n');
+  for(const sep of['\t',','])if(L.some(l=>l.split(sep).length>2)){const rows=L.map(l=>{if(sep==='\t')return l.split('\t').map(x=>x.replace(/^"|"$/g,'').trim());const o=[];l.replace(/("([^"]*)"|[^,]*)(,|$)/g,(m,a,q,e,i)=>{if(m||i<l.length)o.push((q??a).trim());return''});return o}),x=readStmt(rows);if(x&&x.length)return{list:x,upto:x.upto,from:x.from,skip:[],out:0}}
+  const list=[],skip=[],td=today();let date='',cur=null,nOut=0,upto='',from='';
+  const D=l=>{let m=l.match(/(20\d\d)\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?\.?/),y;if(m)y=+m[1];else{m=l.match(/(?:^|[^\d.,\/-])(\d{1,2})\s*(?:[.\/-]|월\s*)(\d{1,2})(?:일|(?![\d,.]))/);if(!m)return null;m=[m[0],0,m[1],m[2]]}
+    const mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return null;if(!y){y=+td.slice(0,4);if(`${y}-${pad(mo)}-${pad(d)}`>td)y--}return{v:`${y}-${pad(mo)}-${pad(d)}`,s:m[0].replace(/^\D/,'')}};
+  const flush=()=>{if(!cur)return;const c=cur;cur=null;if(!c.am.length||(!c.name&&!c.date))return;const a=c.am[0],dt=c.date||date;if(!dt){skip.push(`${c.name} ${won(Math.abs(a))} (날짜 없음)`);return}
+    const k=dt+(c.time?' '+c.time.slice(0,5):'');if(k>upto)upto=k;if(!from||k<from)from=k;if(a<0||c.out){nOut++;return}if(a>0)list.push({date:dt,time:c.time,name:c.name.slice(0,40),amount:Math.round(a),memo:''})};
+  for(let raw of L){let l=raw.replace(/\[?web발신\]?/i,'').trim();if(!l){continue}
+    const bal=/^\s*잔액/.test(l);l=l.replace(/잔액\s*:?\s*-?[\d,]+\s*원?/g,' ');if(bal)continue;
+    const d=D(l);if(d)l=l.replace(d.s,' ');let time='';l=l.replace(/(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/,(m,ap,h,mi,se)=>{h=+h;if(ap==='오후'&&h<12)h+=12;if(ap==='오전'&&h===12)h=0;time=pad(h)+':'+mi+':'+(se||'00');return' '});
+    l=l.replace(/\d{2,6}-?[\d*]{2,}[-*][\d*-]+/g,m=>/^\d{1,3}(,\d{3})+$/.test(m)?m:' ');
+    const am=[];l=l.replace(/([+-]?)\s*(\d{1,3}(?:,\d{3})+|\d+(?=\s*원))\s*원?/g,(m,g,n)=>{am.push((g==='-'?-1:1)*Number(n.replace(/,/g,'')));return' '});
+    const out=/출금|지급|이체출/.test(l),name=l.replace(/\[[^\]]*\]/g,' ').replace(/(^|\s)(입금|출금|입출금알림|거래내역|JB|전북은행|전북)(?=\s|$)/g,' ').replace(/[|·•:]+/g,' ').replace(/\s+/g,' ').trim();
+    if(name&&am.length){if(cur&&!cur.am.length&&!cur.name){cur.name=name;cur.am=am;cur.time=time||cur.time;cur.out=cur.out||out;if(d)cur.date=date=d.v;flush();continue}flush();if(d)date=d.v;cur={name,am,time,date:d?d.v:'',out};flush();continue}
+    if(name){if(cur&&!cur.name&&(cur.am.length||cur.time||cur.date)){cur.name=name;if(d)cur.date=date=d.v;if(time)cur.time=time;if(cur.sms&&cur.am.length)flush();continue}flush();if(d)date=d.v;cur={name,am:[],time,date:d?d.v:'',out};continue}
+    if(d&&!am.length&&!time){if(cur&&cur.am.length)flush();date=d.v;if(cur&&!cur.date&&cur.name)cur.date=d.v;continue}
+    if(!cur){if(d)date=d.v;cur={name:'',am,time,date:d?d.v:'',out,sms:true};continue}
+    if(d)cur.date=date=d.v;if(time)cur.time=time;if(out)cur.out=true;cur.am.push(...am)}
+  flush();return{list,upto,from,skip,out:nOut}}
+let PS=null;
+function pasteSee(){const t=$('psT').value;PS=t.trim()?readPaste(t):null;const o=$('psOut'),b=$('psGo');b.disabled=!PS||!PS.list.length;
+  if(!PS){o.innerHTML='';b.textContent='넣기';return}const{out,old}=depNews(PS.list),sum=PS.list.reduce((a,x)=>a+x.amount,0);b.textContent=PS.list.length?`${PS.list.length}건 넣기`:'넣기';
+  o.innerHTML=PS.list.length?`<p style="margin:0 0 6px"><b>입금 ${PS.list.length}건 · ${won(sum)}</b>${old?` <span class="note">이미 있는 ${old}건은 빼고 넣어요</span>`:''}</p><ul class="list" style="max-height:38vh;overflow:auto">${PS.list.slice(0,200).map(x=>`<li style="display:flex;gap:10px"><span class="note num" style="flex:none">${esc(md2(x.date))} ${esc((x.time||'').slice(0,5))}</span><span style="flex:1;overflow-wrap:anywhere">${esc(x.name||'이름 없음')}</span><b class="num">${won(x.amount)}</b></li>`).join('')}</ul>${PS.out?`<p class="note">나간 돈 ${PS.out}건은 넣지 않아요.</p>`:''}${PS.skip.length?`<p class="warn">날짜를 몰라 뺀 내역 ${PS.skip.length}건: ${esc(PS.skip.slice(0,5).join(', '))}</p>`:''}`:'<p class="warn">입금 내역을 찾지 못했습니다. 날짜·이름·금액이 같이 있는지 봐 주세요.</p>'}
+function openPaste(t){if(!loaded)return toast('장부를 불러온 다음에 넣어 주세요.');$('psT').value=t||'';pasteSee();if(!$('dPaste').open)$('dPaste').showModal();if(!t)$('psT').focus()}
+$('psT').addEventListener('input',pasteSee);
+$('bkPaste').addEventListener('click',()=>{openPaste('');try{navigator.clipboard?.readText?.().then(t=>{if($('dPaste').open&&!$('psT').value&&/\d/.test(t||'')){$('psT').value=t;pasteSee()}},()=>{})}catch(e){}});
+$('psGo').addEventListener('click',async()=>{if(!PS||!PS.list.length||bkBusy)return;const x=PS;bkBusy=true;$('psGo').disabled=true;try{$('dPaste').close();if(location.hash!=='#bank')location.hash='bank';await takeDeps(x.list,x.upto,x.from,t=>{$('bkMsg').textContent=t;$('bkMsg').hidden=!t})}finally{bkBusy=false;PS=null;$('psT').value=''}});
+/* 링크로 넣기: 주소의 # 뒤에 담긴 내역은 서버로 전송되지 않음. 로그인하는 동안 잠깐 보관했다가 미리보기로 열고, 직접 눌러야 들어감 */
+function pasteLink(){const m=/^#in=([\w-]+)$/.exec(location.hash);if(m){try{const u=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));sessionStorage.setItem('daebu-in',new TextDecoder().decode(u))}catch(e){}history.replaceState(null,'','#bank');route()}
+  let t='';try{t=sessionStorage.getItem('daebu-in')||''}catch(e){}if(!t)return;const go=()=>{if(!loaded)return setTimeout(go,400);try{sessionStorage.removeItem('daebu-in')}catch(e){}openPaste(t)};go()}
+addEventListener('hashchange',pasteLink);setTimeout(pasteLink,0);
+/* ---------- 공유 ---------- */
+let shK='today';const shName=n=>$('shM').checked&&String(n).length>1?[...String(n)].map((c,i,a)=>i===0||(i===a.length-1&&a.length>2)?c:'*').join(''):n;
+function shareText(){const td=today(),row=d=>`${md2(d.date)}${d.time?' '+d.time.slice(0,5):''}`,h=S.settings.name?`[${S.settings.name}] `:'';
+  if(shK==='new'){const A=depAll();return`${h}확인할 입금 ${A.length}건 ${won(A.reduce((a,x)=>a+depRest(x[0]),0))}\n`+A.map(([d,p])=>`${row(d)} ${shName(depBareName(d.name))} ${won(depRest(d))}${p.why?' - '+p.why:p.k==='none'?' - 고객 확인 필요':p.k==='dup'?' - 이미 적은 돈인지 확인':''}`).join('\n')}
+  const ps=Object.values(S.payments).filter(p=>!p.nc&&(shK==='today'?locD(p.createdAt||'')===td:(p.date||'').startsWith(td.slice(0,7)))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0),I=ps.reduce((a,p)=>a+pInt(p),0),R=ps.reduce((a,p)=>a+pPrin(p),0);
+  return`${h}${shK==='today'?`오늘(${md2(td)}) 적은`:`${+td.slice(5,7)}월`} 수납 ${ps.length}건 ${won(I+R)}\n이자 ${won(I)} · 원금 ${won(R)}\n`+ps.map(p=>{const L=S.loans[p.loanId]||{};return`${md2(p.date)} ${shName(custName(L.customerId))} ${L.no||''} ${pInt(p)?'이자 '+won(pInt(p)):''}${pInt(p)&&pPrin(p)?' + ':''}${pPrin(p)?'원금 '+won(pPrin(p)):''}`}).join('\n')}
+const depBareName=n=>String(depPre(n).replace(/^k뱅/i,'').replace(DEP_BANK,'')||n||'이름 없음');
+function drawShare(){$('shP').innerHTML=[['today','오늘 적은 수납'],['month','이번 달 수납'],['new','확인할 입금']].map(([k,l])=>`<button class="pill ${shK===k?'on':''}" data-sh="${k}">${l}</button>`).join('');$('shT').value=shareText()}
+$('bkShare').addEventListener('click',()=>{if(!loaded)return;drawShare();$('dShare').showModal()});
+$('shP').addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(b){shK=b.dataset.sh;drawShare()}});$('shM').addEventListener('change',drawShare);
+async function shCopy(){try{await navigator.clipboard.writeText($('shT').value);toast('복사했습니다. 카톡이나 문자에 붙여 넣으세요.')}catch(e){$('shT').focus();$('shT').select();toast('글이 선택됐습니다. 길게 눌러 복사하세요.')}}
+$('shC').addEventListener('click',shCopy);
+$('shGo').addEventListener('click',async()=>{if(!navigator.share)return shCopy();try{await navigator.share({text:$('shT').value})}catch(e){if(e.name!=='AbortError')shCopy()}});
 route();fillSettings();boot();
 }
 </script>
