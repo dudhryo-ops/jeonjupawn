@@ -1,0 +1,3 @@
+# reset.sh DB sql...
+D=$1; shift; su postgres -c "psql -qc 'drop database if exists $D with (force)' -c 'create database $D'" 2>&1 | grep -v NOTICE
+(grep -v '^create role' base.sql; cat "$@") | su postgres -c "psql -q -v ON_ERROR_STOP=1 $D" 2>&1 | grep -vE "NOTICE|wal_level|HINT"; true

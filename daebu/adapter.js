@@ -12,6 +12,7 @@
   const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  let MT = false, org = null; // 여러 업체가 함께 쓰는 서버인지(setup-multi.sql 적용 뒤), 내 업체 정보
   let sb = null, session = null, myRow = null, members = {}, started = false;
   const cache = {};            // col -> { id: {data, at} }
   const listeners = [];        // {col, id|null, cb, err}
@@ -38,7 +39,8 @@
 #sbGate input{display:block;width:100%;margin-top:6px;font:inherit;font-size:17px;padding:13px 14px;border-radius:12px;border:1px solid var(--line,#e5e8eb);background:var(--card,#fff);color:inherit}
 #sbGate button{width:100%;margin-top:16px;font:inherit;font-size:17px;font-weight:700;padding:14px;border-radius:12px;border:0;background:#3182f6;color:#fff;cursor:pointer}
 #sbGate button.sub{background:transparent;color:#3182f6;font-weight:600;margin-top:8px;padding:10px}
-#sbGate button:disabled{opacity:.5}
+#sbGate button:disabled{opacity:.5}#sbGate [hidden]{display:none!important}
+#sbGate .seg{display:flex;gap:6px;background:var(--soft,#f2f4f6);border-radius:14px;padding:4px;margin:0 0 6px}#sbGate .seg button{margin:0;padding:10px;background:transparent;color:var(--mute,#6b7684);font-size:15px}#sbGate .seg button.on{background:var(--card,#fff);color:var(--ink,#191f28);box-shadow:0 1px 4px #0001}
 #sbGate .msg{min-height:22px;margin-top:12px;font-size:14px;color:#f04452;line-height:1.5}#sbGate .msg.ok{color:#1b9c55}
 #sbGate .qr{display:block;width:170px;height:170px;margin:8px auto;background:#fff;padding:8px;border-radius:12px}#sbGate .key{font:600 15px ui-monospace,monospace;letter-spacing:.08em;word-break:break-all;background:var(--soft,#f2f4f6);padding:10px 12px;border-radius:10px;margin-top:6px;user-select:all}
 #sbGate a.otpbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:13px;border-radius:12px;background:var(--soft,#eef4ff);color:#1b64da;font-weight:700;text-decoration:none;font-size:16px;border:1px solid rgba(49,130,246,.25)}
@@ -97,9 +99,12 @@
   }
   function atobSafe(s) { try { return atob(String(s || '').replace(/-/g, '+').replace(/_/g, '/')) } catch (e) { return '' } }
 
+  let multi = false;
+  async function showSignup() { try { const r = await sb.rpc('daebu_mode'); multi = !r.error && r.data === 2 } catch (e) {} showLogin('signup') }
   function showLogin(mode, note) {
-    const up = mode === 'signup';
+    const up = mode === 'signup'; let who = 'join';
     const g = gate(`<h1>${up ? '처음 가입' : '대부장부'}</h1><p>${up ? '가입한 뒤 관리자가 승인하면 쓸 수 있어요.' : '내 이메일로 로그인하세요.'}</p>
+      ${up && multi ? '<div class="seg"><button type="button" data-w="join" class="on">직원이에요</button><button type="button" data-w="new">새 업체예요</button></div><label id="sgCo">초대 코드 (사장님께 받으세요)<input id="sgJ" autocomplete="off" autocapitalize="characters" maxlength="12"></label><label id="sgOr" hidden>업체 이름<input id="sgO" maxlength="60"></label>' : ''}
       ${up ? '<label>이름 (장부에 보일 이름)<input id="sgN" autocomplete="name" maxlength="20"></label>' : ''}
       <label>이메일<input id="sgE" type="email" autocomplete="email" inputmode="email"></label>
       <label>비밀번호${up ? ' (10자 이상, 영문+숫자)' : ''}<input id="sgP" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label>
@@ -109,7 +114,8 @@
       <div class="msg" id="sgM"></div>`);
     const M = g.querySelector('#sgM'), go = g.querySelector('#sgGo');
     if (note) { M.textContent = note; M.className = 'msg ok' }
-    g.querySelector('#sgSw').onclick = () => showLogin(up ? 'login' : 'signup');
+    g.querySelector('#sgSw').onclick = () => up ? showLogin('login') : showSignup();
+    g.querySelectorAll('.seg button').forEach(b => b.onclick = () => { who = b.dataset.w; g.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); g.querySelector('#sgCo').hidden = who !== 'join'; g.querySelector('#sgOr').hidden = who !== 'new' });
     g.querySelector('#sgFg')?.addEventListener('click', async () => {
       const em = g.querySelector('#sgE').value.trim();
       if (!em) { M.className = 'msg'; M.textContent = '위에 이메일을 먼저 적어 주세요.'; return }
@@ -120,11 +126,14 @@
       const em = g.querySelector('#sgE').value.trim(), pw = g.querySelector('#sgP').value, nm = g.querySelector('#sgN')?.value.trim();
       M.className = 'msg';
       if (up && !nm) { M.textContent = '이름을 적어 주세요.'; return }
+      const jc = g.querySelector('#sgJ')?.value.replace(/\s/g, '').toUpperCase() || '', on = g.querySelector('#sgO')?.value.trim() || '';
+      if (up && multi && !(who === 'join' ? jc : on)) { M.textContent = who === 'join' ? '초대 코드를 적어 주세요. 사장님 화면의 엑셀·설정 → 사용자와 권한에 있어요.' : '업체 이름을 적어 주세요.'; return }
       if (!em || !pw) { M.textContent = '이메일과 비밀번호를 적어 주세요.'; return }
       go.disabled = true; M.textContent = '';
       try {
         if (up) {
-          const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { name: nm }, emailRedirectTo: location.origin + location.pathname } });
+          if (multi && who === 'join') { const r = await sb.rpc('daebu_mode', { code_in: jc }); if (r.data === 0) { M.textContent = '초대 코드가 맞지 않아요. 다시 확인해 주세요.'; go.disabled = false; return } }
+          const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { name: nm, ...(multi ? who === 'join' ? { join_code: jc } : { org_name: on } : {}) }, emailRedirectTo: location.origin + location.pathname } });
           if (error) throw error;
           if (!data.session) { showLogin('login', '가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인하세요.'); return }
         } else {
@@ -150,7 +159,7 @@
   }
 
   function showWaiting() {
-    const g = gate(`<h1>승인을 기다리고 있어요</h1><p><b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>관리자가 엑셀·설정 → 사용자와 권한에서 승인하면 바로 쓸 수 있어요.</p>
+    const g = gate(`<h1>승인을 기다리고 있어요</h1><p><b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${MT && myRow?.role === 'owner' && !org?.active ? `<b>${esc(org?.name || '')}</b> 업체의 이용 승인을 기다리고 있어요. 승인되면 바로 쓸 수 있어요.` : '관리자가 엑셀·설정 → 사용자와 권한에서 승인하면 바로 쓸 수 있어요.'}</p>
       <button id="sgRe">다시 확인</button><button class="sub" id="sgOut">로그아웃</button><div class="msg" id="sgM"></div>`);
     g.querySelector('#sgRe').onclick = () => location.reload();
     g.querySelector('#sgOut').onclick = signOut;
@@ -165,23 +174,24 @@
   }
   async function signOut() {
     try { await sb.auth.signOut() } catch (e) {}
-    try { localStorage.removeItem('daebu-local') } catch (e) {}
+    try { localStorage.removeItem('daebu-local'); out.clear(); sessionStorage.clear() } catch (e) {}
     location.replace(location.pathname);
   }
 
   /* ---------- 사용자 목록 ---------- */
   async function loadMembers() {
-    const { data, error } = await sb.from('members').select('user_id,email,name,role,active,stopped,created_at').order('created_at');
+    const { data, error } = await sb.from('members').select('*').order('created_at');
     if (error) throw error;
     members = {}; for (const r of data || []) members[r.user_id] = r;
-    myRow = members[session.user.id] || null;
+    myRow = members[session.user.id] || null; MT = !!myRow && 'org_id' in myRow;
+    if (MT && !org) { const o = await sb.rpc('my_org_info'); org = [].concat(o.data || [])[0] || null }
     return myRow;
   }
 
   /* ---------- 자료 받기 ---------- */
   const snapOf = col => {
     const m = cache[col] || {};
-    return { docs: Object.keys(m).map(id => ({ id, data: () => clone(m[id].data) })), metadata: { fromCache: false } };
+    return { docs: Object.keys(m).map(id => ({ id, data: () => m[id].data })), metadata: { fromCache: false } };
   };
   function emit(cols) {
     for (const c of cols) dirty.add(c);
@@ -196,10 +206,13 @@
       }
     }, 40);
   }
+  let maxTs = 0, maxLoc = 0, calm = 0; const seen = at => { if (at > maxTs) { maxTs = at; maxLoc = Date.now(); calm = 0 } }; // 서버에서 받은 가장 최근 저장 시각
   function applyRow(r) {
     const t = (cache[r.col] ||= {}), o = t[r.id], at = Date.parse(r.updated_at) || 0;
+    seen(at);
+    if (o && o.ts === r.updated_at) return false;
     if (o && o.at && at && o.at > at) return false;
-    t[r.id] = { data: r.data, at };
+    t[r.id] = { data: r.data, at, ts: r.updated_at };
     return true;
   }
   function applyDel(r) {
@@ -212,12 +225,19 @@
     if (loading) return loading;
     evDuringLoad = [];
     loading = (async () => {
-      const fresh = {}, PAGE = 1000;
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await sb.from('docs').select('col,id,data,updated_at').order('col').order('id').range(from, from + PAGE - 1);
-        if (error) throw error;
-        for (const r of data) (fresh[r.col] ||= {})[r.id] = { data: r.data, at: Date.parse(r.updated_at) || 0 };
-        if (data.length < PAGE) break;
+      // 종류별로 나란히, 마지막 번호 다음부터 이어서 받음(뒤로 갈수록 느려지지 않고, 받는 사이 지워져도 밀리지 않음)
+      let fresh, n;
+      const put = data => { for (const r of data) { const t = (fresh[r.col] ||= {}), at = Date.parse(r.updated_at) || 0; seen(at); if (!t[r.id]) n++; t[r.id] = { data: r.data, at, ts: r.updated_at } } };
+      const run = async (col, last) => { for (;;) {
+        let qy = sb.from('docs').select('col,id,data,updated_at').eq('col', col); if (last != null) qy = qy.gt('id', last);
+        const { data, error } = await qy.order('id').limit(1000); if (error) throw error;
+        put(data); if (data.length < 1000) return; last = data.at(-1).id;
+      } };
+      for (let tryN = 0; tryN < 2; tryN++) {
+        fresh = {}; n = 0;
+        await Promise.all(['settings', 'bundles', 'customers', 'loans', 'payments', 'notes', 'sales', 'deposits'].map(c => run(c)));
+        const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true }); if (error) throw error;
+        if (n >= count) break;
       }
       const cols = new Set([...Object.keys(cache), ...Object.keys(fresh)]);
       for (const c of Object.keys(cache)) delete cache[c];
@@ -228,6 +248,25 @@
       emit(cols);
     })().finally(() => { loading = null; evDuringLoad = null });
     return loading;
+  }
+  /* 달라진 것만 받기: 마지막으로 받은 시각 이후 저장된 것 + 건수가 다르면(지워진 것이 있으면) 전체 */
+  let syncing = null;
+  function syncNew() {
+    if (!loadedOnce || !maxTs) return loadAll();
+    return syncing ||= (async () => {
+      const t0 = Date.now(), m0 = maxTs, still = calm === maxTs, since = new Date(still ? maxTs : maxTs - 120000).toISOString(), cols = new Set();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('docs').select('col,id,data,updated_at').gte('updated_at', since).order('updated_at').order('col').order('id').range(from, from + 999);
+        if (error) throw error;
+        for (const r of data) if (applyRow(r)) cols.add(r.col);
+        if (data.length < 1000) break;
+      }
+      if (maxTs === m0 && t0 - maxLoc > 120000) calm = maxTs; // 2분 넘게 조용했으면 다음부터는 그 뒤에 저장된 것만
+      if (cols.size) emit(cols);
+      const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true });
+      if (error) throw error;
+      if (count !== Object.values(cache).reduce((a, t) => a + Object.keys(t).length, 0)) await loadAll();
+    })().finally(() => { syncing = null });
   }
   function onDocEvent(p) {
     const type = p.eventType, row = type === 'DELETE' ? p.old : p.new;
@@ -249,17 +288,18 @@
 
   let channel = null, joinedOnce = false, hiddenAt = 0;
   function subscribe() {
+    const f = MT ? { filter: 'org_id=eq.' + myRow.org_id } : {};
     channel = sb.channel('daebu-' + Math.random().toString(36).slice(2))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, onDocEvent)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, onMemberEvent)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'docs', ...f }, onDocEvent)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'members', ...f }, onMemberEvent)
       .subscribe(st => {
         if (st === 'SUBSCRIBED') {
-          if (joinedOnce) refresh(); // 끊겼다 다시 붙으면 그 사이 바뀐 것을 다시 받음
+          if (joinedOnce) setTimeout(refresh, Math.random() * 3000); // 끊겼다 다시 붙으면 그 사이 바뀐 것을 받음(모두가 한꺼번에 몰리지 않게 조금씩 나눠서)
           joinedOnce = true;
         }
       });
   }
-  function refresh() { loadAll().catch(() => {}); loadMembers().then(() => { renderMembers(); notePending() }).catch(() => {}) }
+  function refresh() { syncNew().catch(() => {}); loadMembers().then(() => { renderMembers(); notePending() }).catch(() => {}) }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
     else if (hiddenAt && Date.now() - hiddenAt > 30000 && loadedOnce) refresh();
@@ -267,7 +307,29 @@
   addEventListener('online', () => { if (loadedOnce) refresh() });
 
   /* ---------- 저장 (모아서 한 번에) ---------- */
-  let q = [], qT = 0;
+  let q = [], qT = 0, chain = Promise.resolve();
+  /* 아직 서버에 못 넣은 입력: 새로고침·끊김에도 남게 이 탭에만 잠깐 보관했다가, 들어가면 지움. 로그아웃하면 지워짐 */
+  const out = new Map(), outKey = () => 'daebu-out-' + session.user.id;
+  function outSave() { try { out.size && out.size <= 300 ? sessionStorage.setItem(outKey(), JSON.stringify([...out.values()])) : sessionStorage.removeItem(outKey()) } catch (e) {} }
+  addEventListener('beforeunload', e => { if (out.size) { e.preventDefault(); e.returnValue = '' } });
+  function outReplay() {
+    let a = []; try { a = JSON.parse(sessionStorage.getItem(outKey()) || '[]') } catch (e) {}
+    try { sessionStorage.removeItem(outKey()) } catch (e) {}
+    a = a.filter(x => { const s = cache[x.col]?.[x.id]; return !s || !s.data.updatedAt || s.data.updatedAt < x.data.updatedAt });
+    if (!a.length) return;
+    Promise.allSettled(a.map(x => queueSet(x.col, x.id, x.data, x.base || null))).then(r => { const n = r.filter(x => x.status === 'fulfilled').length; try { if (n) window.daebuToast?.(`저장되지 않았던 입력 ${n}건을 마저 저장했습니다.`) } catch (e) {} emit(new Set(a.map(x => x.col))) });
+    for (const x of a) (cache[x.col] ||= {})[x.id] = { data: x.data, at: 0 };
+    emit(new Set(a.map(x => x.col)));
+  }
+  /* 같은 자료를 두 사람이 동시에 고치면: 내가 바꾼 칸만 상대가 저장한 것 위에 얹음 */
+  const J = v => JSON.stringify(v ?? null);
+  function mix(base, mine, theirs) {
+    if (!!mine.deleted !== !!theirs.deleted) return mine;
+    const o = { ...theirs };
+    for (const k of new Set([...Object.keys(mine), ...Object.keys(base || {})])) if (J(mine[k]) !== J(base?.[k])) { if (mine[k] === undefined) delete o[k]; else o[k] = mine[k] }
+    o.updatedAt = new Date().toISOString(); if (mine.updatedBy) o.updatedBy = mine.updatedBy;
+    return o;
+  }
   function mapErr(error) {
     const e = new Error(error?.message || '저장 실패');
     const c = String(error?.code || '');
@@ -276,23 +338,55 @@
       : /JWT|token/i.test(e.message) ? 'unauthenticated' : 'unavailable';
     return e;
   }
-  function queueSet(col, id, data) {
+  function queueSet(col, id, data, base) {
     return new Promise((res, rej) => {
-      q.push({ col, id, data, res, rej });
+      const k = col + '\u0000' + id, c = cache[col]?.[id];
+      if (base === undefined) base = out.get(k)?.base || (c?.ts ? { data: c.data, ts: c.ts } : null);
+      out.set(k, { col, id, data, base }); if (out.size <= 300) outSave();
+      q.push({ col, id, data, base, res, rej });
       clearTimeout(qT); qT = setTimeout(flushQ, q.length >= 400 ? 0 : 25);
     });
   }
-  async function flushQ() {
-    const items = q; q = [];
-    const last = new Map(); for (const it of items) last.set(it.col + '\u0000' + it.id, it);
-    const uniq = [...last.values()];
-    for (let i = 0; i < uniq.length; i += 400) {
-      const part = uniq.slice(i, i + 400);
-      const { error } = await sb.from('docs').upsert(part.map(x => ({ col: x.col, id: x.id, data: x.data })), { onConflict: 'col,id' });
-      // 서버 시각을 모르므로 at:0 (다음에 오는 서버 자료가 항상 이김)
-      for (const x of part) if (!error) (cache[x.col] ||= {})[x.id] = { data: x.data, at: 0 };
-      for (const it of items) if (part.includes(last.get(it.col + '\u0000' + it.id))) error ? it.rej(mapErr(error)) : it.res();
+  const conf = () => MT ? 'org_id,col,id' : 'col,id';
+  async function saveOne(x) {
+    let data = x.data, ts = x.base.ts;
+    for (let i = 0; i < 5; i++) {
+      const r = await sb.from('docs').update({ data }).eq('col', x.col).eq('id', x.id).eq('updated_at', ts).select('updated_at');
+      if (r.error) throw r.error;
+      if (r.data.length) return { data, ts: r.data[0].updated_at };
+      const c = await sb.from('docs').select('data,updated_at').eq('col', x.col).eq('id', x.id);
+      if (c.error) throw c.error;
+      if (!c.data.length) return (await saveMany([x]))[0];
+      if (c.data[0].updated_at === ts) throw { code: '42501', message: 'permission' };
+      ts = c.data[0].updated_at; data = mix(x.base.data, x.data, c.data[0].data);
     }
+    return (await saveMany([{ ...x, data }]))[0];
+  }
+  async function saveMany(xs) {
+    const { data, error } = await sb.from('docs').upsert(xs.map(x => ({ col: x.col, id: x.id, data: x.data })), { onConflict: conf() }).select('col,id,updated_at');
+    if (error) throw error;
+    const m = new Map((data || []).map(r => [r.col + '\u0000' + r.id, r.updated_at]));
+    return xs.map(x => ({ data: x.data, ts: m.get(x.col + '\u0000' + x.id) }));
+  }
+  function flushQ() { const items = q; q = []; return chain = chain.then(() => flushItems(items)).catch(() => {}) }
+  async function flushItems(items) {
+    const last = new Map(), key = x => x.col + '\u0000' + x.id;
+    for (const it of items) { const k = key(it), o = last.get(k); last.set(k, o ? { ...it, base: o.base } : it) }
+    const uniq = [...last.values()], one = uniq.length <= 20 ? uniq.filter(x => x.base) : [], many = uniq.filter(x => !one.includes(x)), done = new Map();
+    const ok = (x, r) => {
+      const at = Date.parse(r.ts) || 0, t = (cache[x.col] ||= {}), c = t[x.id]; seen(at);
+      if (!c || !c.at || c.at <= at) t[x.id] = { data: r.data, at, ts: r.ts };
+      if (r.data !== x.data) emit([x.col]);
+      if (out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), null);
+    };
+    const no = (x, e) => { const m = mapErr(e); if (m.code === 'permission_denied' && out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), m) };
+    await Promise.all(one.map(async x => { try { ok(x, await saveOne(x)) } catch (e) { no(x, e) } }));
+    for (let i = 0; i < many.length; i += 400) {
+      const part = many.slice(i, i + 400);
+      try { const r = await saveMany(part); part.forEach((x, j) => ok(x, r[j])) } catch (e) { for (const x of part) no(x, e) }
+    }
+    outSave();
+    for (const it of items) { const e = done.get(key(it)); e ? it.rej(e) : it.res() }
   }
   async function delDoc(col, id) {
     const { data, error } = await sb.from('docs').delete().eq('col', col).eq('id', id).select('id');
@@ -332,6 +426,8 @@
     me: () => ({ id: session?.user?.id, email: session?.user?.email, name: myRow?.name, role: myRow?.role })
   };
 
+  function logAccess(kind) { if (MT) sb.rpc('log_access', { kind }).then(() => {}, () => {}) }
+
   /* ---------- 사용자와 권한 (엑셀·설정 화면) ---------- */
   function renderMembers() {
     const box = document.getElementById('memBox'); if (!box || !myRow) return;
@@ -352,10 +448,23 @@
     };
     box.innerHTML = `${own && wait.length ? `<p class="note" style="color:#c26a00;margin:6px 0 0"><b>승인을 기다리는 사람이 ${wait.length}명 있어요.</b> 아는 사람인지 확인하고 승인하세요.</p>` : ''}
       <ul class="memL">${(own ? list : list.filter(m => m.active)).map(row).join('')}</ul>
+      ${own && org?.code ? `<p style="margin:10px 0 0">우리 업체 초대 코드 <b style="font-family:ui-monospace,monospace;letter-spacing:.06em;user-select:all">${esc(org.code)}</b> <button id="memCode">새 코드로 바꾸기</button></p>` : ''}
       ${own ? '<p class="note">직원은 이 장부 주소를 열고 <b>처음 쓰시나요? 가입하기</b>로 가입합니다. 가입하면 여기에 "승인 대기"로 나타나고, 승인해야 장부를 볼 수 있어요. 그만둔 직원은 <b>사용 중지</b>를 누르면 바로 막힙니다.</p>' : ''}
-      <div class="bar" style="margin-top:10px">${own ? '<button id="memHist">수정·삭제 기록</button>' : ''}<button id="memPw">내 비밀번호 바꾸기</button><button id="memOut">이 기기에서 로그아웃</button></div><p class="note" id="memMsg"></p><div id="memHistBox"></div>
+      <div class="bar" style="margin-top:10px">${own ? '<button id="memHist">수정·삭제 기록</button>' + (MT ? '<button id="memLog">접속 기록</button>' + (org?.host ? '<button id="memOrg">이용 업체 관리</button>' : '') : '') : ''}<button id="memPw">내 비밀번호 바꾸기</button><button id="memOut">이 기기에서 로그아웃</button></div><p class="note" id="memMsg"></p><div id="memHistBox"></div>
       <p class="note">로그인할 때 비밀번호와 휴대폰 인증 앱의 6자리 번호를 함께 넣습니다. ${LOCK_MIN}분 동안 쓰지 않으면 화면이 잠기고, 6자리 번호를 넣어야 다시 열립니다.</p>`;
     box.querySelector('#memHist')?.addEventListener('click', () => showHistory(box.querySelector('#memHistBox')));
+    const hb = box.querySelector('#memHistBox');
+    box.querySelector('#memLog')?.addEventListener('click', async () => {
+      const { data, error } = await sb.from('access_log').select('user_id,at,kind,ip').order('id', { ascending: false }).limit(100);
+      hb.innerHTML = error ? '<p class="note">불러오지 못했어요.</p>' : '<ul class="memL">' + data.map(h => `<li><span class="nm">${esc(members[h.user_id]?.name || '알 수 없음')}</span><span class="tag">${esc(h.kind)}</span><span class="em">${esc(new Date(h.at).toLocaleString('ko-KR'))} · ${esc(h.ip || '')}</span></li>`).join('') + '</ul>';
+    });
+    const orgs = async () => {
+      const { data, error } = await sb.rpc('org_list'); if (error) { hb.innerHTML = '<p class="note">불러오지 못했어요.</p>'; return }
+      hb.innerHTML = '<p class="note">업체 이름과 사람 수만 보입니다. 다른 업체의 고객 자료는 운영자도 볼 수 없어요.</p><ul class="memL">' + [].concat(data || []).map(o => `<li><span class="nm">${esc(o.name)}</span><span class="tag ${o.active ? '' : 'wait'}">${o.host ? '운영 업체' : o.active ? '이용 중' : '멈춤·승인 대기'}</span><span class="acts">${o.host ? '' : `<button data-o="${o.id}" data-v="${o.active ? '' : 1}">${o.active ? '이용 멈춤' : '이용 승인'}</button>`}</span><span class="em">${esc(o.owner || '')} · ${o.people}명</span></li>`).join('') + '</ul>';
+      hb.querySelectorAll('button[data-o]').forEach(b => b.onclick = async () => { if (!confirmLike(b.dataset.v ? '이 업체의 이용을 승인할까요?' : '이 업체의 이용을 멈출까요? 그 업체 사람들은 바로 장부를 못 봅니다.')) return; b.disabled = true; await sb.rpc('org_set', { target: b.dataset.o, on_off: !!b.dataset.v }); orgs() });
+    };
+    box.querySelector('#memOrg')?.addEventListener('click', orgs);
+    box.querySelector('#memCode')?.addEventListener('click', async () => { if (!confirmLike('초대 코드를 새로 바꿀까요? 예전 코드로는 더 가입할 수 없어요.')) return; const r = await sb.rpc('new_code'); if (!r.error) { org.code = r.data; renderMembers() } });
     box.querySelector('#memOut').onclick = () => { if (confirmLike('이 기기에서 로그아웃할까요?')) signOut() };
     box.querySelector('#memPw').onclick = showNewPassword;
     box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => memberAct(b.dataset.m, b.dataset.u, b));
@@ -384,7 +493,7 @@
         if (error) throw error; if (!data.length) throw new Error('권한이 없습니다');
         delete members[uid];
       } else {
-        const { data, error } = await sb.from('members').update(patch).eq('user_id', uid).select('user_id,email,name,role,active,stopped,created_at');
+        const { data, error } = await sb.from('members').update(patch).eq('user_id', uid).select('*');
         if (error) throw error; if (!data.length) throw new Error('권한이 없습니다');
         members[uid] = data[0];
       }
@@ -575,14 +684,14 @@
       }
       const { data: s2 } = await sb.auth.getSession(); if (s2?.session) session = s2.session;
       r = await loadMembers();
-      if (!r || !r.active) { r && r.stopped ? showStopped() : showWaiting(); return }
+      if (!r || !r.active || MT && !org?.active) { r && r.stopped ? showStopped() : showWaiting(); return }
       started = true;
       try { sb.realtime.setAuth(session.access_token) } catch (e) {}
       subscribe();
       await loadAll();
-      closeGate(); resolveReady();
+      closeGate(); resolveReady(); outReplay(); logAccess(restored ? '다시 열기' : '로그인');
       renderMembers(); notePending();
-      setInterval(() => { if (!document.hidden) loadAll().catch(() => {}) }, 5 * 60 * 1000);
+      setInterval(() => { if (!document.hidden) syncNew().catch(() => {}) }, 5 * 60 * 1000);
       if (restored && lastSaved() && Date.now() - lastSaved() > LOCK_MIN * 60000) lock();
       lastAct = Date.now(); lastW = 0;
       touchLast();
@@ -610,6 +719,6 @@
     if (error || !data.session) { if (!recovering) showLogin('login') }
   }
   window.claude = { use: async n => { await ready; return n === 'db' ? db : n === 'user' ? user : null } };
-  window.daebuAuth = { signOut, renderMembers, me: () => user.me() };
+  window.daebuAuth = { log: logAccess, signOut, renderMembers, me: () => user.me() };
   start().catch(e => showFatal(koErr(e)));
 })();

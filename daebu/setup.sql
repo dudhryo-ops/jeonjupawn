@@ -1,5 +1,7 @@
 -- 대부장부 · Supabase 설정 (SQL Editor에 통째로 붙여 넣고 Run 한 번)
 -- 여러 번 실행해도 안전합니다.
+-- 단, setup-multi.sql(여러 업체용)을 돌린 뒤에는 이 파일을 다시 돌리면 업체 구분이 풀리므로 아래에서 막습니다.
+do $$ begin if to_regclass('public.orgs') is not null then raise exception '여러 업체용으로 이미 바꾼 서버입니다. setup-multi.sql을 쓰세요.'; end if; end $$;
 
 -- 1) 사용자(관리자·직원) 목록
 create table if not exists public.members (
