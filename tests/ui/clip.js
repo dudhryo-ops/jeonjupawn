@@ -1,6 +1,6 @@
 // 안내 글자·선택칸·단추·글이 잘려 보이는 곳 찾기 (폰 크기별)
 const L=require('./lib'),file=process.argv[2]||__dirname+'/../../daebu/index.html',seed=require('./seed')(40);Object.assign(seed.settings,{useSales:true,useVault:true});L.serve(file,8295);
-(async()=>{const b=await L.launch(),bad=new Map();for(const w of[402,390,375,360,320]){const p=await L.page(b,{...L.devices['iPhone 15 Pro'],viewport:{width:w,height:780}},seed,8295);
+(async()=>{const b=await L.launch(),bad=new Map();for(const w of[440,430,402,390,375,360,320]){const p=await L.page(b,{...L.devices['iPhone 15 Pro'],viewport:{width:w,height:780}},seed,8295);
  const scan=async where=>{const r=await p.evaluate(()=>{const o=[],c=document.createElement('canvas').getContext('2d'),root=[...document.querySelectorAll('dialog[open]')].filter(d=>d.id!=='dView').at(-1)||(document.querySelector('#dView').open?document.querySelector('#dView'):document.body);
   const tw=(e,t)=>{const s=getComputedStyle(e);c.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;return c.measureText(t).width+(parseFloat(s.letterSpacing)||0)*t.length};
   for(const e of root.querySelectorAll('input,select,textarea,button,b,span,.nm,.sub,.note,td,th,h1,h2,h3,p,a,label')){if(!e.offsetParent||e.closest('.toast,[aria-hidden=true]'))continue;const s=getComputedStyle(e),pd=parseFloat(s.paddingLeft)+parseFloat(s.paddingRight);let t='';

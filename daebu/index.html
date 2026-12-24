@@ -129,7 +129,7 @@ main{padding:24px 24px 64px;max-width:1320px}
 .kpi.hero{background:var(--side);border-color:var(--side);color:#fff}.kpi.hero .kl,.kpi.hero .ks{color:#a9bbd6}
 .kpi.bad .kv{color:var(--bad)}
 .up{color:var(--ok);font-weight:600}.dn{color:var(--bad);font-weight:600}
-.pills{display:flex;gap:6px;flex-wrap:wrap}.nq{align-items:center}dialog.modal #msgL{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}dialog.modal #msgL[hidden]{display:none}@media(max-width:600px){#dMsg .dlgbar{gap:6px}#dMsg .dlgbar>:not(.pri){padding:0 12px}}@media(max-width:380px){#msgSms .smsPre{display:none}}#vBody .nq .pill{background:var(--soft);color:var(--ink)}.rk{font-size:13px;color:var(--acc);margin-top:2px}.rk.off{color:var(--mute)}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.nq{align-items:center}dialog.modal #msgL{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}dialog.modal #msgL[hidden]{display:none}@media(max-width:600px){#dMsg .dlgbar{gap:6px}#dMsg .dlgbar>:not(.pri){padding:0 12px}}@media(max-width:380px){#msgSms .smsPre{display:none}}#vBody .nq .pill{background:var(--soft);color:var(--ink)}.rk{font-size:13px;color:var(--acc);margin-top:2px}.rk.off{color:var(--mute)}
 .pill{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:600;background:var(--card);color:var(--mute)}
 .pill.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .pill b{font-weight:700;margin-left:2px}
@@ -574,7 +574,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
     <div class="form">
       <label>원금(원)<input id="cP" type="text" inputmode="numeric" value="10,000,000"></label>
       <label>연 금리(%)<input id="cR" type="number" step="any" value="24"></label>
-      <label>상환방식<select id="cM"><option value="bullet">만기일시 (매월 이자)</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="daily">일수 (매일 균등)</option></select></label>
+      <label>상환방식<select id="cM"><option value="bullet">만기일시</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="daily">일수 (매일 균등)</option></select></label>
       <label><span id="cTl">기간(개월)</span><input id="cT" type="number" min="1" value="12"></label>
       <label>대출일<input id="cD" type="date"></label>
     </div>
@@ -617,7 +617,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
         <label>대표자<input id="sOwner"></label>
         <label>대부업 등록번호<input id="sReg"></label>
         <label>대표전화<input id="sTel" inputmode="tel"></label>
-        <label>입금계좌<input id="sBank"></label>
+        <label class="full">입금계좌<input id="sBank"></label>
         <label class="full">회사 주소<input id="sAddr" placeholder="계약서에 들어갑니다"></label>
         <label>기본 금리(%)<input id="sRate" type="number" step="any" min="0" placeholder="24"></label>
         <label>기본 연체 금리(%)<input id="sORate" type="number" step="any" min="0" placeholder="0"></label>
@@ -650,7 +650,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
       <div class="form">
         <label class="full" style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input id="sSmsOn" type="checkbox" style="width:22px;min-height:22px;margin:0"> 이자일 안내 문자 쓰기</label>
         <label>알림 시각<input id="sSmsT" type="time" value="12:00"></label>
-        <label>누구에게<select id="sSmsPre"><option value="0">이자일 당일 고객</option><option value="1">당일 + 하루 전 고객</option><option value="3">당일 + 3일 전 고객</option></select></label>
+        <label>누구에게<select id="sSmsPre"><option value="0">이자일 당일</option><option value="1">당일 + 하루 전</option><option value="3">당일 + 3일 전</option></select></label>
         <label class="full">문자 내용<textarea id="sSmsTpl" rows="5"></textarea></label>
         <p class="note full" style="margin:0">바꿔 넣는 말: {상호} {이름} {날짜} {금액} {대출번호} {계좌} {전화}</p>
       </div>
@@ -734,10 +734,10 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
     <label id="loRPw" hidden>엑셀 때 이미 갚은 원금(원)<input id="loRP" type="text" inputmode="numeric" placeholder="0"></label>
     <div class="full" id="loBalW" hidden style="background:var(--soft,#f2f4f6);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.55"><span id="loBal"></span></div>
     <label>연 금리(%) *<input id="loR" type="number" step="any" min="0" required placeholder="직접 입력"></label>
-    <label>상환방식<select id="loM"><option value="free">자유상환 (매월 이자, 원금은 수시)</option><option value="bullet">만기일시 (매월 이자)</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="daily">일수 (매일 균등)</option></select></label>
+    <label>상환방식<select id="loM"><option value="free">자유상환 (원금은 수시)</option><option value="bullet">만기일시 (원금은 만기)</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="daily">일수 (매일 균등)</option></select></label>
     <label id="loTw"><span id="loTl">기간(개월)</span> *<input id="loT" type="number" min="1"></label>
     <label>대출일 *<input id="loD" type="date" required></label>
-    <label id="loITw">이자 받는 때<select id="loIT"><option value="pre">선이자 (한 달 치 먼저 받음)</option><option value="post">후이자 (한 달 쓰고 받음)</option></select></label>
+    <label id="loITw">이자 받는 때<select id="loIT"><option value="pre">선이자 (먼저 받음)</option><option value="post">후이자 (나중 받음)</option></select></label>
     <label id="loLIw">다음 이자일<input id="loLI" type="date"></label>
   </div>
   <details class="lomore" id="loMore"><summary>더 적기 <span class="note">생년월일·담보·연체 금리·실지급액·보증인·메모</span></summary>
@@ -812,7 +812,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
   <div class="form">
     <label class="full">상태<select id="spK"><option value="">없음 (정상)</option><option>연락두절</option><option>소송·지급명령</option><option>회생·파산</option><option>대리인 선임</option><option>사망·상속</option><option>기타</option></select></label>
     <label>날짜<input id="spD" type="date"></label>
-    <label>사건번호·상속인 등<input id="spM" placeholder="예: 2026개회12345"></label>
+    <label>사건번호·상속인 등<input id="spM" placeholder="사건번호"></label>
   </div>
   <p class="note" id="spHelp"></p>
   <div class="dlgbar"><button class="pri" type="submit">저장</button></div></form></dialog>
@@ -826,14 +826,14 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
   <p class="note" style="margin-top:0">문자나 카카오톡에 붙여 넣어 보내세요. 고쳐 써도 됩니다.</p>
   <div id="msgQ" class="msgq" hidden><b id="msgQN"></b><span id="msgQW" class="note"></span></div>
   <p class="bkMsg" id="msgDep" role="status" hidden></p>
-  <div class="form" id="msgL" hidden style="margin-bottom:10px"><label id="msgTnW">말투<select id="msgTn"><option value="">기본</option><option value="short">짧게</option><option value="acc">계좌와 금액만</option></select></label><label>언어<select id="msgLg"></select></label></div>
+  <div class="form" id="msgL" hidden style="margin-bottom:10px"><label id="msgTnW">말투<select id="msgTn"><option value="">기본</option><option value="short">짧게</option><option value="acc">계좌만</option></select></label><label>언어<select id="msgLg"></select></label></div>
   <textarea id="msgT" rows="6" aria-label="보낼 내용"></textarea>
   <p class="warn" id="msgWarn" hidden style="margin:8px 0 0"></p>
   <div class="dlgbar"><a class="btnl" id="msgSms" href="#" hidden aria-label="문자 앱으로 보내기"><span class="smsPre">문자 앱으로&nbsp;</span>보내기</a><button id="msgPrint" hidden>인쇄·PDF</button><button id="msgCopy">복사</button><button class="pri" id="msgNext" hidden>다음 사람</button></div></div></dialog>
 
 <dialog id="dEv" class="modal"><div class="body"><h3>중요 날짜</h3><p style="margin:0 0 10px" id="evW"></p>
   <ul class="list" id="evL"></ul>
-  <div class="form" style="margin-top:14px"><label>무슨 날인가요?<select id="evK"></select></label><label>날짜<input id="evD" type="date"></label><label class="full">메모<input id="evM" placeholder="예: 세입자 보증금 5천만원"></label></div>
+  <div class="form" style="margin-top:14px"><label class="full">무슨 날인가요?<select id="evK"></select></label><label>날짜<input id="evD" type="date"></label><label class="full">메모<input id="evM" placeholder="예: 세입자 보증금 5천만원"></label></div>
   <p class="note" id="evN"></p>
   <div class="dlgbar"><button class="pri" type="button" id="evGo">날짜 넣기</button></div></div></dialog>
 <dialog id="dExp" class="modal"><form id="fExp" method="dialog"><h3 id="dExpT">지출 입력</h3>
@@ -872,6 +872,8 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
 <style>
 /* ---- 부드러운 사용감 ---- */
 html{-webkit-tap-highlight-color:transparent}
+/* 아이폰은 선택 칸을 제멋대로 낮고 좁게 그려서 다른 칸과 같은 모양으로 직접 그림 */
+select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b95a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 11px center!important;padding-right:30px!important;text-overflow:ellipsis}@media(max-width:340px){html.zoomed select{letter-spacing:-.06em;padding-left:8px!important;padding-right:24px!important;font-size:14px}}
 .mtop,.dtop,.tb,.nv,.pill,button,.kpi,.ch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,a,.kpi,tr.click,.list li,summary,.tb,.nv,.pill,input,select{touch-action:manipulation}
 button,.kpi,.nv,.tb,.hlp,.pill{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .16s,color .16s,box-shadow .2s,opacity .16s}
@@ -1433,7 +1435,7 @@ const NQ=`<div class="pills full nq"><button type="button" class="pill" data-nq=
 const ND=`<div class="pills full nq"><span class="note">날짜</span><button type="button" class="pill" data-nd="1">내일</button><button type="button" class="pill" data-nd="3">3일 뒤</button><button type="button" class="pill" data-nd="7">일주일 뒤</button><button type="button" class="pill" data-nd="m">말일</button></div>`;
 
 /* ---------- 안내문 말투·외국어 ---------- */
-const LG={ko:'한국어',en:'English (영어)',zh:'中文 (중국어)',mn:'Монгол (몽골어)',tl:'Filipino (필리핀어)',th:'ไทย (태국어)',si:'සිංහල (스리랑카어)',uz:"O'zbek (우즈베크어)",vi:'Tiếng Việt (베트남어)'};
+const LG={ko:'한국어',en:'영어',zh:'중국어',mn:'몽골어',tl:'필리핀어',th:'태국어',si:'스리랑카어',uz:'우즈베크어',vi:'베트남어'};
 const LT={
  en:{hi:'Hello {n}.',due:'Your interest payment of {a} is due on {d}.',over:'Your payment date has passed and {a} is unpaid. Please check and make the payment.',recv:'We received your payment of {a} on {d}. Remaining principal: {r}.',acc:'Account',paid:'If you have already paid, please ignore this message.',ty:'Thank you.'},
  zh:{hi:'{n}您好。',due:'您的利息付款日是{d}，应付金额为{a}。',over:'您的付款日已过，目前有{a}未付。请确认后汇款。',recv:'已收到您{d}支付的{a}。剩余本金为{r}。',acc:'汇款账户',paid:'如果您已付款，请忽略此消息。',ty:'谢谢。'},
@@ -1453,7 +1455,7 @@ function msgBuild(){const x=MX,co=S.settings,lg=$('msgLg').value,tn=$('msgTn').v
 function msgLang(x){MX=x;$('msgL').hidden=!x;$('msgPrint').hidden=true;if(!x)return;const l=S.customers[x.cid]?.lang;$('msgLg').value=LT[l]?l:'ko';$('msgTnW').hidden=x.k==='recv'||$('msgLg').value!=='ko';$('msgT').value=msgBuild()}
 $('msgLg').innerHTML=Object.entries(LG).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');$('cuLang').innerHTML=$('msgLg').innerHTML;
 $('msgTn').addEventListener('change',()=>{if(!MX)return;$('msgT').value=msgBuild();msgSync();growT($('msgT'))});
-$('msgLg').addEventListener('change',async()=>{if(!MX)return;const v=$('msgLg').value,c=S.customers[MX.cid];$('msgTnW').hidden=MX.k==='recv'||v!=='ko';$('msgT').value=msgBuild();msgSync();growT($('msgT'));if(c&&(c.lang||'ko')!==v){await put('customers',{...c,lang:v==='ko'?'':v});toast(`${c.name}님은 다음에도 ${/\((.+)\)/.exec(LG[v])?.[1]||LG[v]}로 만들어 드립니다.`)}});
+$('msgLg').addEventListener('change',async()=>{if(!MX)return;const v=$('msgLg').value,c=S.customers[MX.cid];$('msgTnW').hidden=MX.k==='recv'||v!=='ko';$('msgT').value=msgBuild();msgSync();growT($('msgT'));if(c&&(c.lang||'ko')!==v){await put('customers',{...c,lang:v==='ko'?'':v});toast(`${c.name}님은 다음에도 ${LG[v]}로 만들어 드립니다.`)}});
 
 /* ---------- 서류: 고객 전체 채무 확인서 · 납입 예정표 · 인쇄 ---------- */
 function openDoc(id,title,text){MQ=null;msgLang(null);$('dMsg').dataset.id=id;$('dMsg').dataset.kind='doc';$('dMsg').querySelector('h3').textContent=title;$('msgT').value=text;$('msgQ').hidden=$('msgNext').hidden=true;$('msgPrint').hidden=false;msgSync();if(!$('dMsg').open)$('dMsg').showModal()}
@@ -1978,7 +1980,7 @@ function drawStats(st,m){
 /* 대부 현황: 기준일의 남은 원금 */
 function rpDates(td){const y=+td.slice(0,4),out=[td];for(const d of[`${y}-06-30`,`${y-1}-12-31`,`${y-1}-06-30`,`${y-2}-12-31`,`${y}-12-31`])if(d<td&&!out.includes(d))out.push(d);return out.sort().reverse().slice(0,4)}
 function drawReport(m){
-  const sel=$('rpD'),ds=rpDates(m.td),o=ds.map(d=>`<option value="${d}">${d===m.td?'오늘 ('+d+')':d+' 기준'}</option>`).join('');
+  const sel=$('rpD'),ds=rpDates(m.td),o=ds.map(d=>`<option value="${d}">${d===m.td?'오늘':d}</option>`).join('');
   if(sel.dataset.o!==o){const v=sel.value;sel.innerHTML=o;sel.dataset.o=o;sel.value=ds.includes(v)?v:ds[0]}
   const D=sel.value||m.td,pi=payIndex(),st=states();
   const G={신용:{c:new Set(),b:0,rb:0,rw:0,nr:0},담보:{c:new Set(),b:0,rb:0,rw:0,nr:0}};
@@ -3240,7 +3242,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-24.3',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-24.4',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 async function tick(){if(today()!==lastDay){lastDay=today();render()}
   if(document.hidden||DEMO||mode!=='db'||Date.now()-verAt<6e5)return;verAt=Date.now();
   if(!verNew)try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok){const v=verOf(await r.text());verNew=!!v&&v!==VER0}}catch(e){}
