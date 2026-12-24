@@ -27,6 +27,11 @@ if (/[?&]demo\b/.test(location.search)) window.DAEBU_DEMO = function () {
   }
   const na = new Date(now - 864e5).toISOString();
   S.notes.n1 = { id: 'n1', customerId: 'c3', text: '통화함. 이번 주 안에 입금하기로 함', next: back(-2), promise: 100000, ch: '전화', at: na, createdAt: na, updatedAt: na };
+  const ap = Object.values(S.loans).filter(L => L.collateral === '아파트'), fw = n => back(-n);
+  ap.slice(0, 3).forEach((L, i) => { L.appr = 3e8; L.senior = [18e7, 25e7, 29e7][i]; });
+  if (ap[0]) ap[0].evs = [{ id: 'e1', k: '임대차 만기', d: fw(20), m: '보증금 5천만원' }, { id: 'e2', k: '보험 만기', d: fw(90), m: '' }];
+  S.customers.c10.lang = 'en';
+  [['임대료', 700000, 5], ['인건비', 2000000, 10], ['광고비', 300000, 12]].forEach(([cat, amount, d], i) => { for (let m = 0; m < 3; m++) { const date = ago(m, d); if (date > T) continue; const at = date + 'T03:00:00.000Z', id = 'x' + i + m; S.notes[id] = { id, kind: 'exp', customerId: '', cat, amount, date, memo: '', text: '[지출] ' + cat, at, createdAt: at, updatedAt: at } } });
   const L8 = S.loans.l8_0, mi8 = Math.round(L8.principal * L8.rate / 1200);
   S.deposits.d1 = { id: 'd1', name: S.customers.c8.name, amount: mi8, date: T, time: '09:12', createdAt: na, updatedAt: na };
   return S;
