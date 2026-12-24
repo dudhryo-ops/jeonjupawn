@@ -175,6 +175,7 @@
     g.querySelector('#sgRe').onclick = () => location.reload();
   }
   async function signOut() {
+    window.daebuBye = true; /* 적던 내용을 다시 저장하지 않게 */
     try { await sb.auth.signOut() } catch (e) {}
     try { localStorage.removeItem('daebu-local'); out.clear(); sessionStorage.clear() } catch (e) {}
     location.replace(location.pathname);
