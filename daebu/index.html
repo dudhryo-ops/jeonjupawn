@@ -129,7 +129,7 @@ main{padding:24px 24px 64px;max-width:1320px}
 .kpi.hero{background:var(--side);border-color:var(--side);color:#fff}.kpi.hero .kl,.kpi.hero .ks{color:#a9bbd6}
 .kpi.bad .kv{color:var(--bad)}
 .up{color:var(--ok);font-weight:600}.dn{color:var(--bad);font-weight:600}
-.pills{display:flex;gap:6px;flex-wrap:wrap}.nq{align-items:center}dialog.modal #msgL{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}dialog.modal #msgL[hidden]{display:none}@media(max-width:600px){#dMsg .dlgbar{gap:6px}#dMsg .dlgbar>:not(.pri){padding:0 12px}}@media(max-width:380px){#msgSms .lg{display:none}}#vBody .nq .pill{background:var(--soft);color:var(--ink)}.rk{font-size:13px;color:var(--acc);margin-top:2px}.rk.off{color:var(--mute)}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.nq{align-items:center}dialog.modal #msgL{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}dialog.modal #msgL[hidden]{display:none}@media(max-width:600px){#dMsg .dlgbar{gap:6px}#dMsg .dlgbar>:not(.pri){padding:0 12px}}@media(max-width:380px){#msgSms .smsPre{display:none}}#vBody .nq .pill{background:var(--soft);color:var(--ink)}.rk{font-size:13px;color:var(--acc);margin-top:2px}.rk.off{color:var(--mute)}
 .pill{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:600;background:var(--card);color:var(--mute)}
 .pill.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .pill b{font-weight:700;margin-left:2px}
@@ -829,7 +829,7 @@ html.hid .calG i{filter:blur(6px)}.calG i.v,.calL b.v{color:var(--amb)}html.hid 
   <div class="form" id="msgL" hidden style="margin-bottom:10px"><label id="msgTnW">말투<select id="msgTn"><option value="">기본</option><option value="short">짧게</option><option value="acc">계좌와 금액만</option></select></label><label>언어<select id="msgLg"></select></label></div>
   <textarea id="msgT" rows="6" aria-label="보낼 내용"></textarea>
   <p class="warn" id="msgWarn" hidden style="margin:8px 0 0"></p>
-  <div class="dlgbar"><a class="btnl" id="msgSms" href="#" hidden aria-label="문자 앱으로 보내기"><span class="lg">문자 앱으로&nbsp;</span>보내기</a><button id="msgPrint" hidden>인쇄·PDF</button><button id="msgCopy">복사</button><button class="pri" id="msgNext" hidden>다음 사람</button></div></div></dialog>
+  <div class="dlgbar"><a class="btnl" id="msgSms" href="#" hidden aria-label="문자 앱으로 보내기"><span class="smsPre">문자 앱으로&nbsp;</span>보내기</a><button id="msgPrint" hidden>인쇄·PDF</button><button id="msgCopy">복사</button><button class="pri" id="msgNext" hidden>다음 사람</button></div></div></dialog>
 
 <dialog id="dEv" class="modal"><div class="body"><h3>중요 날짜</h3><p style="margin:0 0 10px" id="evW"></p>
   <ul class="list" id="evL"></ul>
@@ -3232,7 +3232,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-24.1',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-24.2',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 async function tick(){if(today()!==lastDay){lastDay=today();render()}
   if(document.hidden||DEMO||mode!=='db'||Date.now()-verAt<6e5)return;verAt=Date.now();
   if(!verNew)try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok){const v=verOf(await r.text());verNew=!!v&&v!==VER0}}catch(e){}
