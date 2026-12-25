@@ -1781,12 +1781,13 @@ if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel
   if(g.dx>50&&g.dx>Math.abs(g.dy)*1.2)goBack()},{capture:true});addEventListener('touchcancel',()=>{e0=null},{capture:true})}
 /* 내리면 메뉴 숨기고 올리면 보이기 */
 const barShow=()=>document.documentElement.classList.remove('tbhide');
-{let y0=0,run=0;addEventListener('scroll',()=>{const H=document.documentElement,mx=H.scrollHeight-innerHeight,y=Math.max(0,Math.min(scrollY,mx)),d=y-y0;y0=y;
-  if(topDialog()||holdT||holdRoute){run=0;return}
+{let y0=0,run=0,quiet=0,end=0;const settle=()=>{const H=document.documentElement;if(scrollY<60||scrollY>=H.scrollHeight-innerHeight-6)barShow()};
+ addEventListener('scroll',()=>{clearTimeout(end);end=setTimeout(settle,140);const H=document.documentElement,mx=H.scrollHeight-innerHeight,y=Math.max(0,Math.min(scrollY,mx)),d=y-y0;y0=y;
+  if(topDialog()||holdT||holdRoute||Date.now()<quiet){run=0;return}
   if(y<60||y>=mx-6||document.activeElement?.matches?.('input,textarea,select')||!$('hits').hidden){run=0;barShow();return}
   if(!d||Math.abs(d)>innerHeight){run=0;return}
   run=Math.sign(d)===Math.sign(run)?run+d:d;if(run>24)H.classList.add('tbhide');else if(run<-10)barShow()},{passive:true});
- addEventListener('hashchange',barShow);addEventListener('focusin',barShow);addEventListener('resize',barShow)}
+ addEventListener('hashchange',()=>{barShow();run=0;quiet=Date.now()+600;clearTimeout(end);end=setTimeout(settle,700)});addEventListener('focusin',barShow);addEventListener('resize',barShow)}
 const pageY={};addEventListener('scroll',()=>{if(route.v&&!holdRoute&&!holdT&&!topDialog()&&location.hash===curHash)pageY[route.v]=scrollY},{passive:true});
 function route(){
   if(holdRoute){if(location.hash===curHash)holdRoute=false;return}
