@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>대부장부</title>
+<script>/* 아이폰 홈 화면 앱: 아래 홈 막대 자리(--sb)를 비움. 사파리 창에서는 사파리 메뉴가 있어 필요 없음 */
+(()=>{const n=navigator,s=screen,pad=/iPad/.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(n.standalone===true&&(pad||(/iPhone/.test(n.userAgent)&&Math.max(s.width,s.height)/Math.min(s.width,s.height)>1.9)))document.documentElement.classList.add('iapp')})()</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -90,7 +92,7 @@ html.hid :is(main,#dView) :is(.num,.kv,.ks,.hv,.chart,td.r,.sub,.wka,#todoSum){f
 @media(max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}.side{display:none}
  .top .in{padding:8px 12px}.top .mlogo{display:block}.who{display:none}
- .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:25;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:25;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
  .tb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:11px;color:var(--mute);text-decoration:none;background:none;border:0;min-height:56px;cursor:pointer;position:relative}
  .tb.on{color:var(--acc);font-weight:700} button.tb{justify-content:flex-start;font-weight:400}
  .tb .cnt{position:absolute;top:4px;left:calc(50% + 6px);background:var(--bad);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:16px}
@@ -142,7 +144,7 @@ th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:10
 th:first-child{border-radius:8px 0 0 8px}th:last-child{border-radius:0 8px 8px 0}
 td{border-bottom:1px solid var(--line);padding:11px 10px;vertical-align:middle}
 td.r,th.r{text-align:right}
-tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+tr.click{cursor:pointer}@media(hover:hover) and (min-width:601px){tr.click:hover td{background:var(--soft)}}
 .tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
@@ -882,7 +884,7 @@ button,.kpi,.nv,.tb,.hlp,.pill{transition:transform .16s cubic-bezier(.2,.8,.2,1
 button:active,.kpi:active,.hlp:active{transform:scale(.96)}
 .pill:active,.tb:active,.nv:active{transform:scale(.93)}
 tr.click td,.list li{transition:background-color .16s}
-@media (hover:hover){tr.click:active td{background:var(--soft)}}
+@media (hover:hover) and (min-width:601px){tr.click:active td{background:var(--soft)}}@media (hover:hover) and (max-width:600px){tr.click:is(:hover,:active){background:var(--soft);box-shadow:0 0 0 0 var(--soft),-8px 0 var(--soft),8px 0 var(--soft)}}
 .lrow .lr1{display:flex;align-items:center;gap:8px}.lrow .lr1 .lbal{margin-left:auto;font-size:16px}.lrow .sub{margin-top:3px}.lrow .lbtn{display:flex;gap:6px;flex:none}.nw{white-space:nowrap}@media (max-width:600px){#overBody td:nth-child(1) .note{display:block!important;margin:2px 0 0!important}}.sub,.note,.list .main{word-break:keep-all}.acts button,.acts .ib,.lbtn button{flex:none;white-space:nowrap}a[href^="tel:"]{white-space:nowrap}.lnext b{font-size:inherit}@media (min-width:601px){.lrow .lbtn{min-width:124px;justify-content:flex-end}}
 .strip6{grid-template-columns:repeat(3,1fr)}@media (max-width:600px){.strip6{grid-template-columns:repeat(2,1fr)}.list li.lrow{flex-wrap:wrap;row-gap:10px}.list li.lrow>.main{flex:1 1 100%}.list li.lrow>.lbtn{margin-left:auto}}
 #vBody,.list .main,.sub,.note{overflow-wrap:break-word}.dl dd{overflow-wrap:anywhere;min-width:0}.dl dd.num{white-space:normal}
@@ -1025,7 +1027,7 @@ dialog h3{font-size:22px;font-weight:800;letter-spacing:-.03em}
 @media(max-width:600px){
  .tb.on{color:var(--ink)}
  .tb{color:color-mix(in srgb,var(--mute) 80%,var(--card))}
- dialog.modal .dlgbar{position:sticky;bottom:0;margin:18px -22px -22px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));background:var(--card)}
+ dialog.modal .dlgbar{position:sticky;bottom:0;margin:18px -22px -22px;padding:12px 22px calc(12px + var(--sb));background:var(--card)}
  dialog.modal .dlgbar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:14px;background:linear-gradient(transparent,var(--card));pointer-events:none}
  dialog.modal .dlgbar button.pri{background:transparent linear-gradient(var(--acc),var(--acc))}
  .dlgbar .pri{width:100%}
@@ -1041,7 +1043,7 @@ dialog.modal[open]::backdrop{background:rgba(0,0,0,.45)}
 dialog.modal::backdrop{opacity:var(--dim,1);transition:opacity .2s}
 dialog.snap{transition:transform .42s cubic-bezier(.32,.72,0,1)!important}
 @media(max-width:600px){
- dialog.modal{margin:auto 8px calc(8px + env(safe-area-inset-bottom))!important;width:calc(100vw - 16px)!important;max-width:none!important;max-height:calc(100dvh - 64px)!important;border-radius:34px!important;box-shadow:0 10px 40px #0000002e}
+ dialog.modal{margin:auto 8px calc(8px + var(--sb))!important;width:calc(100vw - 16px)!important;max-width:none!important;max-height:calc(100dvh - 64px)!important;border-radius:34px!important;box-shadow:0 10px 40px #0000002e}
  dialog.modal[open]{animation:sheetUp .5s cubic-bezier(.32,.72,0,1)}
  .mtop{display:grid!important;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;padding:22px 18px 10px!important;border-radius:34px 34px 0 0}
  .mtop::before{top:9px!important;width:44px!important;background:color-mix(in srgb,var(--mute) 45%,transparent)!important}
@@ -1154,6 +1156,14 @@ details.sx>summary{font-size:15px;font-weight:600;color:var(--ink)}#vBody detail
 /* ---- 큰 글자·폴드·태블릿에서도 창과 표가 화면 안에 ---- */
 dialog.drawer{width:min(620px,calc(100vw / var(--z,1)))!important;max-width:calc(100vw / var(--z,1))!important}
 .top .pri{white-space:nowrap;flex:none}html.mid .top .who{display:none}
+html{--sb:env(safe-area-inset-bottom,0px)}html.iapp{--sb:max(env(safe-area-inset-bottom,0px),24px)}
+html.iapp .toast{bottom:104px}html.iapp dialog.drawer #vBody{padding-bottom:64px}html.iapp #sbNote{bottom:104px!important}
+/* 폰·태블릿 아래 메뉴: 떠 있는 둥근 막대. 아래로 내리면 숨고(위쪽 막대도), 올리거나 끝에 닿으면 다시 나옴 */
+@media(max-width:900px){.tabbar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:460px;margin-inline:auto;padding:4px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:99px;box-shadow:0 6px 24px #00000024;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+ html.iapp .tabbar{bottom:max(env(safe-area-inset-bottom,0px),22px)}.tb{min-height:52px;padding:6px 0 4px;border-radius:99px;min-width:0;white-space:nowrap}.tb.on{background:var(--soft)}.tb .cnt{top:2px}
+ main{padding-bottom:calc(100px + var(--sb))!important}.top{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+ html.tbhide .tabbar{transform:translateY(calc(100% + 60px))}html.tbhide .top{transform:translateY(-101%)}}
+@media(prefers-reduced-motion:reduce){.tabbar,.top{transition:none!important}}@media print{.tabbar{display:none!important}}
 /* 폰 목록: 표(table)로 두면 긴 담보·메모 한 줄이 목록 전체 폭을 늘려 오른쪽 금액이 화면 밖으로 밀림 → 블록으로 바꿔 화면 폭에 가둠 */
 @media(max-width:600px){table.stack:not([hidden]),table.stack>tbody:not([hidden]){display:block;width:100%;min-width:0}table.stack>tbody>tr{min-width:0;max-width:100%}
  table.stack>tbody>tr>td{min-width:0}table.stack>tbody>tr>td:not(.num){overflow-wrap:anywhere}#payBody tr{grid-template-columns:auto auto minmax(0,1fr) auto}}
@@ -1763,6 +1773,14 @@ if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel
  addEventListener('touchmove',e=>{if(!e0)return;if(e.cancelable)e.preventDefault();e.stopPropagation();const t=e.touches[0];e0.dx=t.clientX-e0.x;e0.dy=t.clientY-e0.y},{passive:false,capture:true});
  addEventListener('touchend',e=>{const g=e0;e0=null;if(!g)return;e.stopPropagation();const ms=performance.now()-g.t;if(Math.abs(g.dx)<9&&Math.abs(g.dy)<9){if(ms<500){const c=g.el.closest?.('input,textarea,select');if(c&&c.type!=='checkbox'&&c.type!=='radio')c.focus();else g.el.click?.()}return} /* 밀지 않고 살짝 누른 것은 그대로 누름 */
   if(g.dx>50&&g.dx>Math.abs(g.dy)*1.2)goBack()},{capture:true});addEventListener('touchcancel',()=>{e0=null},{capture:true})}
+/* 내리면 메뉴 숨기고 올리면 보이기 */
+const barShow=()=>document.documentElement.classList.remove('tbhide');
+{let y0=0,run=0;addEventListener('scroll',()=>{const H=document.documentElement,mx=H.scrollHeight-innerHeight,y=Math.max(0,Math.min(scrollY,mx)),d=y-y0;y0=y;
+  if(topDialog()||holdT||holdRoute){run=0;return}
+  if(y<60||y>=mx-6||document.activeElement?.matches?.('input,textarea,select')||!$('hits').hidden){run=0;barShow();return}
+  if(!d||Math.abs(d)>innerHeight){run=0;return}
+  run=Math.sign(d)===Math.sign(run)?run+d:d;if(run>24)H.classList.add('tbhide');else if(run<-10)barShow()},{passive:true});
+ addEventListener('hashchange',barShow);addEventListener('focusin',barShow);addEventListener('resize',barShow)}
 const pageY={};addEventListener('scroll',()=>{if(route.v&&!holdRoute&&!holdT&&!topDialog()&&location.hash===curHash)pageY[route.v]=scrollY},{passive:true});
 function route(){
   if(holdRoute){if(location.hash===curHash)holdRoute=false;return}
@@ -3387,7 +3405,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.4',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.5',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 async function tick(){if(today()!==lastDay){lastDay=today();render()}
   if(document.hidden||DEMO||mode!=='db'||Date.now()-verAt<6e5)return;verAt=Date.now();
   if(!verNew)try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok){const v=verOf(await r.text());verNew=!!v&&v!==VER0}}catch(e){}
