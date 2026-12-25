@@ -257,6 +257,7 @@ dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(620px,10
     <a class="nv" href="#export"><svg><use href="#i-set"/></svg>엑셀·설정</a>
     <a class="nv" href="#help"><svg><use href="#i-help"/></svg>사용 방법</a>
   </nav>
+  <button type="button" class="reB" id="sideRe" style="margin-top:14px;min-height:44px">새로고침</button>
   <div class="me" id="who2">연결 중…</div>
 </aside>
 
@@ -704,6 +705,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
 <dialog id="dMore" class="modal"><div class="body"><h3>메뉴</h3><div class="mlist">
   <a href="#cal"><svg><use href="#i-cal"/></svg>이자 달력</a>  <a href="#payments"><svg><use href="#i-pay"/></svg>수납</a><a href="#bank"><svg><use href="#i-bank"/></svg>입금 확인 <span class="cnt" id="moreBank" hidden></span></a><a href="#stats"><svg><use href="#i-stats"/></svg>경영 지표</a><a href="#sales"><svg><use href="#i-sale"/></svg>매도·재고</a><a href="#calc"><svg><use href="#i-calc"/></svg>이자계산기</a><a href="#export"><svg><use href="#i-set"/></svg>엑셀·설정</a><a href="#help"><svg><use href="#i-help"/></svg>사용 방법</a></div>
   <p class="note" style="margin:14px 0 6px">글자 크기</p><div class="pills zoomP"><button class="pill" data-zoom="1">보통</button><button class="pill" data-zoom="1.15">크게</button><button class="pill" data-zoom="1.3">아주 크게</button></div>
+  <button type="button" id="moreRe" class="reB" style="width:100%;min-height:48px;margin-top:16px;font-weight:600">새로고침</button><p class="note" id="moreVer" style="text-align:center;margin:8px 0 0"></p>
 </div></dialog>
 
 <!-- 빠른 수납 -->
@@ -3507,11 +3509,16 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.12',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.13',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 async function tick(){if(today()!==lastDay){lastDay=today();render()}
   if(document.hidden||DEMO||mode!=='db'||Date.now()-verAt<6e5)return;verAt=Date.now();
   if(!verNew)try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok){const v=verOf(await r.text());verNew=!!v&&v!==VER0}}catch(e){}
   if(verNew&&!topDialog()&&!pending)calmToast('대부장부가 새로 바뀌었습니다.',[['새로고침',()=>{location.reload();return false}]])}
+/* 홈 화면 앱에는 주소창이 없어 메뉴에서 새로고침. 저장 중이면 끝난 다음에 */
+$('moreVer').textContent='버전 '+APPV;
+for(const b of[$('moreRe'),$('sideRe')])b.addEventListener('click',async()=>{if(b.disabled)return;if(navigator.onLine===false)return toast('인터넷이 끊겨 있습니다. 연결된 뒤에 눌러 주세요.');b.disabled=true;b.textContent='새로고침하는 중…';for(let i=0;i<20&&pending>0;i++)await new Promise(r=>setTimeout(r,250));
+  if(pending>0){b.disabled=false;b.textContent='새로고침';return toast('아직 저장하는 중입니다. 잠시 뒤 다시 눌러 주세요.')}
+  try{await Promise.race([fetch(location.pathname,{cache:'reload'}),new Promise(r=>setTimeout(r,5000))])}catch(e){}location.reload()});
 setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
 route();fillSettings();boot();
