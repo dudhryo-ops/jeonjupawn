@@ -1154,6 +1154,17 @@ details.sx>summary{font-size:15px;font-weight:600;color:var(--ink)}#vBody detail
 /* ---- 큰 글자·폴드·태블릿에서도 창과 표가 화면 안에 ---- */
 dialog.drawer{width:min(620px,calc(100vw / var(--z,1)))!important;max-width:calc(100vw / var(--z,1))!important}
 .top .pri{white-space:nowrap;flex:none}html.mid .top .who{display:none}
+/* 폰 목록: 표(table)로 두면 긴 담보·메모 한 줄이 목록 전체 폭을 늘려 오른쪽 금액이 화면 밖으로 밀림 → 블록으로 바꿔 화면 폭에 가둠 */
+@media(max-width:600px){table.stack:not([hidden]),table.stack>tbody:not([hidden]){display:block;width:100%;min-width:0}table.stack>tbody>tr{min-width:0;max-width:100%}
+ table.stack>tbody>tr>td{min-width:0}table.stack>tbody>tr>td:not(.num){overflow-wrap:anywhere}#payBody tr{grid-template-columns:auto auto minmax(0,1fr) auto}}
+@media(min-width:601px){#loanBody td:nth-child(3),#payBody td:nth-child(7),#overBody td:nth-child(8),#custBody td:nth-child(6){overflow-wrap:anywhere}}
+@media(max-width:600px){#loanBody td:nth-child(3):not(:only-child){max-width:calc(100% - 11.5em)}
+ table:has(>#cBody),#cBody{display:block}table:has(>#cBody)>thead{display:none}#cBody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;padding:12px 0;border-bottom:1px solid var(--line)}#cBody tr:last-child{border-bottom:0}
+ #cBody td{padding:0;border:0;color:var(--mute);font-size:13px;text-align:start}#cBody td:nth-child(1){grid-area:1/1}#cBody td:nth-child(1)::after{content:"회"}#cBody td:nth-child(2){grid-area:1/2;color:var(--ink)}#cBody td:nth-child(5){grid-area:1/3;color:var(--ink);font-weight:700;font-size:15px;text-align:end}
+ #cBody td:nth-child(3){grid-area:2/1/3/3}#cBody td:nth-child(3)::before{content:"원금 "}#cBody td:nth-child(4){grid-area:2/3;text-align:end}#cBody td:nth-child(4)::before{content:"이자 "}#cBody td:nth-child(6){grid-area:3/1/4/4}#cBody td:nth-child(6)::before{content:"남은 원금 "}
+ #vBody details .scroll td,#vBody details .scroll th{white-space:normal;word-break:keep-all}#vBody details .scroll td.r{white-space:nowrap}
+ #vBody .dh+.note *,#vBody .warn .nw{white-space:normal}#vBody .warn button{flex-wrap:wrap;height:auto;padding-block:6px;max-width:100%}}
+@media(min-width:601px){html.mid #v-loans :is(td,th):is(:nth-child(4),:nth-child(7)):not(.empty){display:none}html.nar #v-loans :is(td,th):nth-child(1):not(.empty),html.nar #v-customers :is(td,th):is(:nth-child(6)):not(.empty),html.nar #v-overdue :is(td,th):is(:nth-child(2),:nth-child(3),:nth-child(7)):not(.empty){display:none}html.mid #v-loans :is(td,th),html.nar .tbl :is(td,th){padding-inline:6px}html.mid .stack td:not(.num):not(.r){overflow-wrap:anywhere}html.mid:not(.nar) .stack td b{overflow-wrap:break-word}html.mid .stack td:last-child:not(.num) .note,html.mid #custBody td:nth-child(6),html.mid #custBody td:nth-child(6) *{white-space:normal}html.mid #custBody td:nth-child(6){min-width:9em;max-width:15em}html.mid #custBody td:nth-child(2){white-space:normal}html.mid #v-customers :is(td,th){padding-inline:6px}html.nar .stack td b{word-break:normal}html.nar #custBody td:nth-child(2),html.nar #custBody td:nth-child(2) *{white-space:normal}}
 @media(min-width:601px){.tbl{overflow-x:auto}html.mid #v-payments :is(td,th):is(:nth-child(3),:nth-child(8)){display:none}html.mid #v-payments td.empty{display:table-cell}td b{word-break:keep-all}html.nar #v-payments :is(td,th):is(:nth-child(5),:nth-child(6)):not(.empty){display:none}}
 .side{overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh / var(--z,1))}
 @media(max-width:600px){#dMore>.toast,#dAdd>.toast{bottom:auto;top:10px}.toast button{flex:none}html.zoomed .qkR{flex-wrap:wrap}html.zoomed .qkR>b{margin-left:auto}@media(max-width:400px){html.zoomed .qkR .main{flex:1 1 65%}}html.zoomed #dPay .strip{display:grid!important;grid-template-columns:1fr 1fr!important}}
@@ -3376,7 +3387,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.3',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.4',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 async function tick(){if(today()!==lastDay){lastDay=today();render()}
   if(document.hidden||DEMO||mode!=='db'||Date.now()-verAt<6e5)return;verAt=Date.now();
   if(!verNew)try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok){const v=verOf(await r.text());verNew=!!v&&v!==VER0}}catch(e){}
