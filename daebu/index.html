@@ -919,7 +919,7 @@ dialog.snap{transition:transform .26s cubic-bezier(.2,.8,.2,1)!important}
 .kv:empty{height:28px;width:72%;margin:2px 0}
 .kpi.hero .kv:empty{background:linear-gradient(90deg,#ffffff14 0,#ffffff30 50%,#ffffff14 100%);background-size:480px 100%}
 .sk{height:14px;margin:6px 0}
-main,dialog,.payRes{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+main,dialog,.payRes{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}html.lockp{overflow:hidden;overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){section.enter>main,dialog[open],.toast{animation:none!important}}
 </style>
 <style>
@@ -2913,15 +2913,17 @@ const growT=t=>{if(!t.offsetParent)return;t.style.height='auto';t.style.height=M
 for(const i of['msgT','dyT','shT'])$(i).addEventListener('input',e=>growT(e.target));
 /* 창이 떠 있는 동안 손짓이 뒤 화면으로 새지 않게: 새면 뒤가 스크롤되고 폰 브라우저 도구막대가 들락거려 창이 위아래로 움직임.
    만진 자리에서 그 방향으로 더 움직일 곳이 있을 때만 스크롤을 허용 */
-{let sx=0,sy=0,mode=0;
- document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;mode=0},{passive:true,capture:true});
- document.addEventListener('touchmove',e=>{const top=topDialog();if(!top||e.touches.length>1||!e.cancelable||mode===1)return;if(mode===2)return e.preventDefault();
-   const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(!dx&&!dy)return;const hz=Math.abs(dx)>Math.abs(dy);
-   for(let n=e.target instanceof Element?e.target:null;n&&top.contains(n);n=n.parentElement){const c=getComputedStyle(n);
-     if(hz){if(n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(c.overflowX)){mode=1;return}}
-     else if(n.scrollHeight>n.clientHeight+1&&(n.tagName==='TEXTAREA'||/auto|scroll/.test(c.overflowY))&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1)){mode=1;return}
-     if(n===top)break}
-   if(hz){mode=1;return}mode=2;e.preventDefault()},{passive:false,capture:true})}
+{let sx=0,sy=0,mode=0,out=false;
+ document.addEventListener('touchstart',e=>{const t=e.touches[0],top=topDialog();sx=t.clientX;sy=t.clientY;mode=0;out=false;if(top){const r=top.getBoundingClientRect();out=!top.contains(e.target)||sx<r.left||sx>r.right||sy<r.top||sy>r.bottom}},{passive:true,capture:true});
+ /* 세로로 그 방향에 더 움직일 곳이 있는지 */
+ const vRoom=(t,top,dy)=>{for(let n=t instanceof Element?t:null;n&&top.contains(n);n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&(n.tagName==='TEXTAREA'||/auto|scroll/.test(getComputedStyle(n).overflowY))&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1))return true}return false};
+ const hRoom=(t,top)=>{for(let n=t instanceof Element?t:null;n&&top.contains(n)&&n!==top;n=n.parentElement)if(n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false};
+ document.addEventListener('touchmove',e=>{const top=topDialog();if(!top||e.touches.length>1||!e.cancelable||mode===1)return;if(out||mode===2)return e.preventDefault(); /* 창 바깥 어두운 곳은 늘 막음 */
+   const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(!dx&&!dy)return;
+   if(e.target.type==='range'||(Math.abs(dx)>Math.abs(dy)&&hRoom(e.target,top))||(dy&&Math.abs(dx)<=Math.abs(dy)*2&&vRoom(e.target,top,dy))){mode=1;return}
+   e.preventDefault();if(Math.hypot(dx,dy)>8)mode=2},{passive:false,capture:true})}
+/* 창이 열린 동안 뒤 화면 자체를 잠금(손으로 만지는 기기만: 컴퓨터는 스크롤 막대가 사라지며 화면이 흔들리므로 제외) */
+if(matchMedia('(pointer:coarse)').matches){const ds=[...document.querySelectorAll('dialog')],f=()=>document.documentElement.classList.toggle('lockp',ds.some(d=>d.open));const m=new MutationObserver(f);for(const d of ds)m.observe(d,{attributes:true,attributeFilter:['open']});f()}
 /* 손가락으로 창 어디든 아래로 끌기 (내용이 맨 위일 때) — 토스처럼 손을 따라 내려가고, 놓으면 닫히거나 제자리로 */
 for(const d of document.querySelectorAll('dialog.modal')){let y0=null,x0=0,dy=0,t0=0,drag=false,ok=false,vy=0,ly=0,lt=0;
   d.addEventListener('touchstart',e=>{if(innerWidth>600||e.touches.length>1){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;t0=performance.now();drag=false;ok=d.scrollTop<=0&&!innerBusy(e.target,d);vy=0;ly=y0;lt=t0},{passive:true});
@@ -3435,7 +3437,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.7',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.8',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 async function tick(){if(today()!==lastDay){lastDay=today();render()}
   if(document.hidden||DEMO||mode!=='db'||Date.now()-verAt<6e5)return;verAt=Date.now();
   if(!verNew)try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok){const v=verOf(await r.text());verNew=!!v&&v!==VER0}}catch(e){}
