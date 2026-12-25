@@ -394,6 +394,7 @@
   async function delDoc(col, id) {
     const { data, error } = await sb.from('docs').delete().eq('col', col).eq('id', id).select('id');
     if (error) throw mapErr(error);
+    if (out.delete(col + '\u0000' + id)) outSave();
     if (!data.length && cache[col]?.[id]) { const e = new Error('지울 권한이 없습니다'); e.code = 'permission_denied'; throw e }
     if (cache[col]) delete cache[col][id];
   }
