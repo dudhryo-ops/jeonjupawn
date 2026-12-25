@@ -919,7 +919,7 @@ dialog.snap{transition:transform .26s cubic-bezier(.2,.8,.2,1)!important}
 .kv:empty{height:28px;width:72%;margin:2px 0}
 .kpi.hero .kv:empty{background:linear-gradient(90deg,#ffffff14 0,#ffffff30 50%,#ffffff14 100%);background-size:480px 100%}
 .sk{height:14px;margin:6px 0}
-main,dialog,.payRes{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}html.lockp{overflow:hidden;overscroll-behavior:none}
+main,dialog,.payRes{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}#hits{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}html.lockp{overflow:hidden;overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){section.enter>main,dialog[open],.toast{animation:none!important}}
 </style>
 <style>
@@ -1169,6 +1169,8 @@ html.iapp .toast{bottom:104px}html.iapp dialog.drawer #vBody{padding-bottom:64px
  .fab{display:flex;align-items:center;justify-content:center;position:fixed;z-index:24;right:max(18px,calc(50% - 224px));bottom:calc(86px + env(safe-area-inset-bottom,0px));width:56px;height:56px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 6px 18px #0000003d;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
  .fab:hover{background:var(--acc)}.fab:active{transform:scale(.93)}.fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}html.iapp .fab{bottom:calc(max(env(safe-area-inset-bottom,0px),22px) + 74px)}.top .pri[data-act="add"]{display:none}
  .toast{bottom:152px}html.iapp .toast{bottom:164px}#sbNote{bottom:152px!important}html.iapp #sbNote{bottom:164px!important}}
+/* 폰을 가로로: 메뉴와 ＋를 한 줄로 낮게 */
+@media(max-width:900px) and (max-height:480px){.tabbar,html.iapp .tabbar{left:12px;right:82px;bottom:8px;padding:3px}.tb{min-height:44px;padding:4px 0 2px}.fab,html.iapp .fab{right:14px;bottom:8px;width:54px;height:54px}main{padding-bottom:84px!important}.toast,html.iapp .toast{bottom:74px}}
 @media(max-width:900px) and (prefers-reduced-transparency:reduce){.tabbar{background:var(--card)}}@media(prefers-reduced-motion:reduce){.tabbar,.top,.fab{transition:none!important}}@media print{.tabbar,.fab{display:none!important}}
 /* 긴 담보·전화번호 여러 개·아주 큰 금액이 창을 옆으로 밀지 않게 */
 #loAg,#loAg>span{min-width:0;max-width:100%}#loAg .nw{white-space:normal;overflow-wrap:anywhere}#msgQW,#msgQW *{white-space:normal;overflow-wrap:anywhere}#paSum,#paSum *{white-space:normal;overflow-wrap:anywhere;text-align:end;min-width:0}
@@ -1743,7 +1745,7 @@ document.addEventListener('close',e=>{const i=openOrder.indexOf(e.target);if(i>=
    키보드가 내려가는 동안 또 밀리므로 잠깐 지켜보되, 손가락이 닿으면 바로 그만둠 */
 let baseY=null,holdT=0,holdTo=null;try{history.scrollRestoration='manual'}catch(e){}
 function holdStop(){holdT=0;holdTo=null}
-function holdPos(f,y){const id=holdT=Date.now()+Math.random();holdTo=y;const go=()=>{if(holdT===id)f()};go();requestAnimationFrame(go);for(const t of[60,140,260,420,650,900,1200,1600,2100])setTimeout(go,t);const vv=visualViewport;vv?.addEventListener('resize',go);vv?.addEventListener('scroll',go);setTimeout(()=>{vv?.removeEventListener('resize',go);vv?.removeEventListener('scroll',go);if(holdT===id)holdStop()},2200)}
+function holdPos(f,y){const id=holdT=Date.now()+Math.random();holdTo=y;const go=()=>{if(holdT===id)f()};go();requestAnimationFrame(go);for(const t of[60,140,260,420,650,900,1200,1600,2100])setTimeout(go,t);const vv=visualViewport;vv?.addEventListener('resize',go);vv?.addEventListener('scroll',go);addEventListener('scroll',go,{passive:true});setTimeout(()=>{removeEventListener('scroll',go);vv?.removeEventListener('resize',go);vv?.removeEventListener('scroll',go);if(holdT===id)holdStop()},2200)}
 for(const x of['touchstart','wheel','keydown','mousedown'])addEventListener(x,holdStop,{passive:true,capture:true});
 document.addEventListener('submit',()=>{if(kbUp())document.activeElement.blur()},true);
 /* 창에서 다른 창으로 이어질 때(＋ → 수납, 빠른 수납 → 자세히 등): 앞 창을 닫지 않고 밑에 숨겨 두었다가, 뒤로·X·끌어내리기로 돌아오면 그대로 보임. 저장하면 함께 닫힘 */
@@ -2922,6 +2924,11 @@ for(const i of['msgT','dyT','shT'])$(i).addEventListener('input',e=>growT(e.targ
    const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(!dx&&!dy)return;
    if(e.target.type==='range'||(Math.abs(dx)>Math.abs(dy)&&hRoom(e.target,top))||(dy&&Math.abs(dx)<=Math.abs(dy)*2&&vRoom(e.target,top,dy))){mode=1;return}
    e.preventDefault();if(Math.hypot(dx,dy)>8)mode=2},{passive:false,capture:true})}
+/* 자판이 닫혔을 때 뒤 화면이 밀려 있으면 제자리로 */
+visualViewport?.addEventListener('resize',()=>{const v=visualViewport;if(topDialog()&&!kbWait&&!holdT&&v.scale<1.05&&innerHeight-v.height<30&&baseY&&location.hash===baseY.h&&(v.offsetTop>1||Math.abs(scrollY-baseY.y)>1)){if(v.offsetTop>1)scrollTo(0,baseY.y+1);scrollTo(0,baseY.y)}});
+/* 검색 결과는 자판과 떠 있는 아래 메뉴 위까지만. 더 있으면 그 안에서 스크롤 */
+function hitsFit(){const h=$('hits');if(h.hidden)return;const v=visualViewport,z=+document.body.style.zoom||1,b=v&&v.scale<1.05?v.height+v.offsetTop:innerHeight,tb=$('tabbar').getBoundingClientRect(),low=tb.height&&tb.top<b?tb.top:b;h.style.maxHeight=Math.max(150,(low-10-h.getBoundingClientRect().top)/z)+'px'}
+new MutationObserver(hitsFit).observe($('hits'),{childList:true,attributes:true,attributeFilter:['hidden']});for(const t of['resize','scroll'])visualViewport?.addEventListener(t,hitsFit);addEventListener('resize',hitsFit);$('tabbar').addEventListener('transitionend',hitsFit);
 /* 창이 열린 동안 뒤 화면 자체를 잠금(손으로 만지는 기기만: 컴퓨터는 스크롤 막대가 사라지며 화면이 흔들리므로 제외) */
 if(matchMedia('(pointer:coarse)').matches){const ds=[...document.querySelectorAll('dialog')],f=()=>document.documentElement.classList.toggle('lockp',ds.some(d=>d.open));const m=new MutationObserver(f);for(const d of ds)m.observe(d,{attributes:true,attributeFilter:['open']});f()}
 /* 손가락으로 창 어디든 아래로 끌기 (내용이 맨 위일 때) — 토스처럼 손을 따라 내려가고, 놓으면 닫히거나 제자리로 */
@@ -3437,7 +3444,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.8',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-25.9',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 async function tick(){if(today()!==lastDay){lastDay=today();render()}
   if(document.hidden||DEMO||mode!=='db'||Date.now()-verAt<6e5)return;verAt=Date.now();
   if(!verNew)try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok){const v=verOf(await r.text());verNew=!!v&&v!==VER0}}catch(e){}
