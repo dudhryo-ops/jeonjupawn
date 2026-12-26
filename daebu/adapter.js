@@ -174,10 +174,12 @@
     const g = gate(`<h1>연결하지 못했어요</h1><p>${esc(msg)}</p><button id="sgRe">다시 시도</button>`);
     g.querySelector('#sgRe').onclick = () => location.reload();
   }
-  async function signOut() {
+  async function signOut(keep) { // keep===true: 사람이 누른 로그아웃이 아님(인터넷이 없어 잠금 확인을 못 함) → 못 보낸 입력은 남겨 다시 로그인하면 이어서 저장
     window.daebuBye = true; /* 적던 내용을 다시 저장하지 않게 */
-    try { await sb.auth.signOut() } catch (e) {}
-    try { localStorage.removeItem('daebu-local'); out.clear(); sessionStorage.clear() } catch (e) {}
+    let kk = '', kv = null; if (keep === true) try { kk = outKey(); kv = sessionStorage.getItem(kk) } catch (e) {}
+    try { await Promise.race([sb.auth.signOut(), new Promise(r => setTimeout(r, 4000))]) } catch (e) {}
+    try { for (const k of Object.keys(localStorage)) if (/^daebu-(auth|mfa-pending)/.test(k)) localStorage.removeItem(k) } catch (e) {} // 끊긴 채 로그아웃해도 이 기기에 로그인이 남지 않게
+    try { localStorage.removeItem('daebu-local'); out.clear(); sessionStorage.clear(); if (kv) sessionStorage.setItem(kk, kv) } catch (e) {}
     location.replace(location.pathname);
   }
 
@@ -192,9 +194,12 @@
   }
 
   /* ---------- 자료 받기 ---------- */
+  /* 아직 서버에 가는 중인 내 입력·삭제를 받은 자료 위에 얹어 보임(다른 사람의 저장이 먼저 도착해도 방금 적은 것이 화면에서 사라지지 않게) */
+  const gone = new Map(), kOf = (col, id) => col + '\u0000' + id;
+  const dataOf = (col, id) => { const k = kOf(col, id); return (out.get(k) || (gone.has(k) ? null : cache[col]?.[id]))?.data };
   const snapOf = col => {
-    const m = cache[col] || {};
-    return { docs: Object.keys(m).map(id => ({ id, data: () => m[id].data })), metadata: { fromCache: false } };
+    const ids = new Set(Object.keys(cache[col] || {})); for (const x of out.values()) if (x.col === col) ids.add(x.id);
+    return { docs: [...ids].map(id => [id, dataOf(col, id)]).filter(x => x[1]).map(([id, d]) => ({ id, data: () => d })), metadata: { fromCache: false } };
   };
   function emit(cols) {
     for (const c of cols) dirty.add(c);
@@ -204,15 +209,14 @@
       for (const l of listeners) if (cs.includes(l.col)) {
         try {
           if (l.id == null) l.cb(snapOf(l.col));
-          else { const r = cache[l.col]?.[l.id]; l.cb({ exists: !!r, data: () => clone(r?.data) }) }
+          else { const d = dataOf(l.col, l.id); l.cb({ exists: !!d, data: () => clone(d) }) }
         } catch (e) { console.error(e) }
       }
     }, 40);
   }
-  let maxTs = 0, maxLoc = 0, calm = 0; const seen = at => { if (at > maxTs) { maxTs = at; maxLoc = Date.now(); calm = 0 } }; // 서버에서 받은 가장 최근 저장 시각
+  let maxTs = 0, maxLoc = 0, calm = 0; const seen = at => { if (at > maxTs) { maxTs = at; maxLoc = Date.now(); calm = 0 } }; // 여기까지는 빠짐없이 받았다고 아는 저장 시각(통째로·이어서 받을 때만 올림. 내 저장이나 실시간 한 건으로 올리면 끊긴 사이의 것을 건너뜀)
   function applyRow(r) {
     const t = (cache[r.col] ||= {}), o = t[r.id], at = Date.parse(r.updated_at) || 0;
-    seen(at);
     if (o && o.ts === r.updated_at) return false;
     if (o && o.at && at && o.at > at) return false;
     t[r.id] = { data: r.data, at, ts: r.updated_at };
@@ -257,13 +261,14 @@
   function syncNew() {
     if (!loadedOnce || !maxTs) return loadAll();
     return syncing ||= (async () => {
-      const t0 = Date.now(), m0 = maxTs, still = calm === maxTs, since = new Date(still ? maxTs : maxTs - 120000).toISOString(), cols = new Set();
+      const t0 = Date.now(), m0 = maxTs, still = calm === maxTs, since = new Date(still ? maxTs : maxTs - 120000).toISOString(), cols = new Set(); let top = 0;
       for (let from = 0; ; from += 1000) {
         const { data, error } = await sb.from('docs').select('col,id,data,updated_at').gte('updated_at', since).order('updated_at').order('col').order('id').range(from, from + 999);
         if (error) throw error;
-        for (const r of data) if (applyRow(r)) cols.add(r.col);
+        for (const r of data) { top = Math.max(top, Date.parse(r.updated_at) || 0); if (applyRow(r)) cols.add(r.col) }
         if (data.length < 1000) break;
       }
+      seen(top);
       if (maxTs === m0 && t0 - maxLoc > 120000) calm = maxTs; // 2분 넘게 조용했으면 다음부터는 그 뒤에 저장된 것만
       if (cols.size) emit(cols);
       const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true });
@@ -318,11 +323,29 @@
   function outReplay() {
     let a = []; try { a = JSON.parse(sessionStorage.getItem(outKey()) || '[]') } catch (e) {}
     try { sessionStorage.removeItem(outKey()) } catch (e) {}
-    a = a.filter(x => { const s = cache[x.col]?.[x.id]; return !s || !s.data.updatedAt || s.data.updatedAt < x.data.updatedAt });
+    a = a.map(rebase).filter(Boolean);
     if (!a.length) return;
     Promise.allSettled(a.map(x => queueSet(x.col, x.id, x.data, x.base || null))).then(r => { const n = r.filter(x => x.status === 'fulfilled').length; try { if (n) window.daebuToast?.(`저장되지 않았던 입력 ${n}건을 마저 저장했습니다.`) } catch (e) {} emit(new Set(a.map(x => x.col))) });
-    for (const x of a) (cache[x.col] ||= {})[x.id] = { data: x.data, at: 0 };
     emit(new Set(a.map(x => x.col)));
+  }
+  /* 늦게 다시 보내는 입력: 그 사이 서버 자료가 더 새로 바뀌었으면, 그쪽이 안 건드린 칸만 얹음(같은 칸은 새 것이 남음). 얹을 것이 없으면 null */
+  function rebase(x) {
+    const s = cache[x.col]?.[x.id], b = x.base;
+    if (!s || !s.ts || b && b.ts === s.ts || !s.data.updatedAt || s.data.updatedAt < x.data.updatedAt) return x;
+    if (!b || s.data.updatedAt === x.data.updatedAt || s.data.deleted || x.data.deleted) return null;
+    const data = { ...s.data }; let n = 0;
+    for (const k of new Set([...Object.keys(x.data), ...Object.keys(b.data)])) if (k !== 'updatedAt' && k !== 'updatedBy' && J(x.data[k]) !== J(b.data[k]) && J(s.data[k]) === J(b.data[k])) { n++; if (x.data[k] === undefined) delete data[k]; else data[k] = x.data[k] }
+    if (!n) return null;
+    data.updatedAt = new Date().toISOString(); data.updatedBy = x.data.updatedBy;
+    return { ...x, data, base: { data: s.data, ts: s.ts } };
+  }
+  /* 다시 시도할 내용: undefined=보관된 것 없음(그대로 보냄), null=더 보낼 것 없음 */
+  function late(col, id) {
+    const k = kOf(col, id), x = out.get(k); if (!x) return undefined;
+    const r = rebase(x);
+    if (r) out.set(k, r); else out.delete(k);
+    outSave(); if (r !== x) emit([col]);
+    return r && clone(r.data);
   }
   /* 같은 자료를 두 사람이 동시에 고치면: 내가 바꾼 칸만 상대가 저장한 것 위에 얹음 */
   const J = v => JSON.stringify(v ?? null);
@@ -344,7 +367,7 @@
   function queueSet(col, id, data, base) {
     return new Promise((res, rej) => {
       const k = col + '\u0000' + id, c = cache[col]?.[id];
-      if (base === undefined) base = out.get(k)?.base || (c?.ts ? { data: c.data, ts: c.ts } : null);
+      if (base === undefined) base = gone.has(k) ? null : out.get(k)?.base || (c?.ts ? { data: c.data, ts: c.ts } : null);
       out.set(k, { col, id, data, base }); if (out.size <= 300) outSave();
       q.push({ col, id, data, base, res, rej });
       clearTimeout(qT); qT = setTimeout(flushQ, q.length >= 400 ? 0 : 25);
@@ -359,7 +382,7 @@
       if (r.data.length) return { data, ts: r.data[0].updated_at };
       const c = await sb.from('docs').select('data,updated_at').eq('col', x.col).eq('id', x.id);
       if (c.error) throw c.error;
-      if (!c.data.length) return (await saveMany([x]))[0];
+      if (!c.data.length) return null; // 그 사이 다른 사람이 지운 자료: 되살리지 않음
       if (c.data[0].updated_at === ts) throw { code: '42501', message: 'permission' };
       ts = c.data[0].updated_at; data = mix(x.base.data, x.data, c.data[0].data);
     }
@@ -371,14 +394,17 @@
     const m = new Map((data || []).map(r => [r.col + '\u0000' + r.id, r.updated_at]));
     return xs.map(x => ({ data: x.data, ts: m.get(x.col + '\u0000' + x.id) }));
   }
-  function flushQ() { const items = q; q = []; return chain = chain.then(() => flushItems(items)).catch(() => {}) }
+  function flushQ() { const items = q, ds = [...gone.values()]; q = []; return chain = chain.then(() => Promise.allSettled(ds)).then(() => flushItems(items)).catch(() => {}) }
   async function flushItems(items) {
     const last = new Map(), key = x => x.col + '\u0000' + x.id;
     for (const it of items) { const k = key(it), o = last.get(k); last.set(k, o ? { ...it, base: o.base } : it) }
     const uniq = [...last.values()], one = uniq.length <= 20 ? uniq.filter(x => x.base) : [], many = uniq.filter(x => !one.includes(x)), done = new Map();
     const ok = (x, r) => {
-      const at = Date.parse(r.ts) || 0, t = (cache[x.col] ||= {}), c = t[x.id]; seen(at);
+      if (!r) { if (cache[x.col]) delete cache[x.col][x.id]; if (out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), null); emit([x.col]); setTimeout(() => { try { window.daebuToast?.('다른 사람이 이미 지운 자료라 고친 내용은 저장하지 않았습니다. 필요하면 관리자가 수정·삭제 기록에서 되살릴 수 있습니다.') } catch (e) {} }, 600); return }
+      const at = Date.parse(r.ts) || 0, t = (cache[x.col] ||= {}), c = t[x.id];
       if (!c || !c.at || c.at <= at) t[x.id] = { data: r.data, at, ts: r.ts };
+      evDuringLoad?.push({ type: 'SET', row: { col: x.col, id: x.id, data: r.data, updated_at: r.ts } }); // 전체를 다시 받는 중에 저장된 것도 빠지지 않게
+      if (x.base) { if (r.data === x.data) x.base.ts = r.ts; x.base.data = x.data } // 곧이어 또 고친 것은 방금 저장한 내용과 비교(바로 되돌린 값이 묻히지 않게)
       if (r.data !== x.data) emit([x.col]);
       if (out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), null);
     };
@@ -391,15 +417,25 @@
     outSave();
     for (const it of items) { const e = done.get(key(it)); e ? it.rej(e) : it.res() }
   }
-  async function delDoc(col, id) {
+  function delDoc(col, id) {
+    const k = kOf(col, id);
+    if (out.delete(k)) outSave();
+    const p = flushQ().then(() => delNow(col, id)).finally(() => { if (gone.get(k) === p) gone.delete(k) });
+    gone.set(k, p); return p;
+  }
+  async function delNow(col, id) {
     const { data, error } = await sb.from('docs').delete().eq('col', col).eq('id', id).select('id');
     if (error) throw mapErr(error);
-    if (out.delete(col + '\u0000' + id)) outSave();
-    if (!data.length && cache[col]?.[id]) { const e = new Error('지울 권한이 없습니다'); e.code = 'permission_denied'; throw e }
+    if (!data.length && cache[col]?.[id]) {
+      const c = await sb.from('docs').select('id').eq('col', col).eq('id', id); if (c.error) throw mapErr(c.error);
+      if (c.data.length) { const e = new Error('지울 권한이 없습니다'); e.code = 'permission_denied'; throw e }
+    }
+    evDuringLoad?.push({ type: 'DELETE', row: { col, id } });
     if (cache[col]) delete cache[col][id];
   }
 
   const db = {
+    late,
     collection(col) {
       return {
         onSnapshot(cb, err) {
@@ -415,7 +451,7 @@
       return {
         onSnapshot(cb, err) {
           const l = { col, id, cb, err }; listeners.push(l);
-          if (loadedOnce) setTimeout(() => { const r = cache[col]?.[id]; try { cb({ exists: !!r, data: () => clone(r?.data) }) } catch (e) { console.error(e) } }, 0);
+          if (loadedOnce) setTimeout(() => { const d = dataOf(col, id); try { cb({ exists: !!d, data: () => clone(d) }) } catch (e) { console.error(e) } }, 0);
           return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1) };
         },
         set: v => queueSet(col, id, clone(v)),
@@ -469,7 +505,7 @@
     };
     box.querySelector('#memOrg')?.addEventListener('click', orgs);
     box.querySelector('#memCode')?.addEventListener('click', async () => { if (!confirmLike('초대 코드를 새로 바꿀까요? 예전 코드로는 더 가입할 수 없어요.')) return; const r = await sb.rpc('new_code'); if (!r.error) { org.code = r.data; renderMembers() } });
-    box.querySelector('#memOut').onclick = () => { if (confirmLike('이 기기에서 로그아웃할까요?')) signOut() };
+    box.querySelector('#memOut').onclick = () => { if (confirmLike(out.size ? `아직 저장되지 않은 입력 ${out.size}건이 있어요. 지금 로그아웃하면 사라집니다. 그래도 로그아웃할까요?` : '이 기기에서 로그아웃할까요?')) signOut() };
     box.querySelector('#memPw').onclick = showNewPassword;
     box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => memberAct(b.dataset.m, b.dataset.u, b));
   }
@@ -532,7 +568,7 @@
   async function lock() {
     if (locked) return; locked = true;
     try { for (const d of document.querySelectorAll('dialog[open]')) d.close() } catch (e) {}
-    try { const { ok } = await verifiedFactor(); if (!ok) { signOut(); return } await showMfaCode(ok, 'lock') } catch (e) { signOut() }
+    try { const { ok } = await verifiedFactor(); if (!ok) { signOut(); return } await showMfaCode(ok, 'lock') } catch (e) { signOut(true) }
   }
 
   /* ---------- 변경 기록 (관리자) ---------- */
