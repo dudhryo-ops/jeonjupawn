@@ -1,0 +1,70 @@
+// 대부장부 매일 쓰는 동작 자동 점검 (브라우저 없이 jsdom으로). 화면 배치·자판·터치는 못 봄 → 실제 폰은 따로 확인.
+// 돌리는 법: (한 번) npm i jsdom@26  →  TZ=Asia/Seoul NODE_PATH=<jsdom 설치한 폴더>/node_modules node tests/jsdom/run.js [daebu/index.html]
+// 날짜는 앱 안의 '오늘'을 바꿔 가며 셈(ASOF). 실패하면 끝에 목록과 함께 1로 끝남.
+const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs'),path=require('path');
+const FILE=process.argv[2]||path.join(__dirname,'../../daebu/index.html');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let fails=[],oks=0;const ok=(c,name,info='')=>{if(c){oks++;console.log('OK ',name)}else{fails.push(name+' '+info);console.log('XX ',name,info)}};
+async function open({seed,demo=false,width=390}={}){
+  let html=fs.readFileSync(FILE,'utf8');const dir=path.dirname(FILE);
+  html=html.replace(/<script src="([^"]+)"><\/script>/g,(m,s)=>demo&&s.startsWith('demo.js')?'<script>'+fs.readFileSync(dir+'/demo.js','utf8')+'</script>':'');
+  const hook="let ASOF='';const today=()=>ASOF||fmt(new Date());";if(!html.includes(hook))throw new Error('ASOF 줄을 못 찾음: 점검 스크립트를 고쳐야 함');
+  html=html.replace(hook,hook+"window.__x=c=>eval(c);window.__T={set:d=>{ASOF=d}};");
+  const errs=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errs.push(String(e.message||e)+' '+String(e.detail?.stack||'').split('\n')[1]));
+  const dom=new JSDOM(html,{url:'http://localhost/daebu/'+(demo?'?demo':''),runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
+    if(seed)w.localStorage.setItem('daebu-local',JSON.stringify(seed));Object.defineProperty(w,'innerWidth',{value:width,configurable:true});
+    w.matchMedia=q=>({matches:/max-width:\s*(\d+)/.test(q)?width<=+RegExp.$1:/min-width:\s*(\d+)/.test(q)?width>=+RegExp.$1:false,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
+    w.scrollTo=()=>{};w.visualViewport={width,height:800,offsetTop:0,scale:1,addEventListener(){},removeEventListener(){}};w.Element.prototype.scrollIntoView=function(){};w.print=()=>{};
+    w.IntersectionObserver=w.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};w.navigator.vibrate=()=>{};const DP=w.HTMLDialogElement.prototype;if(!DP.showModal){DP.showModal=function(){this.setAttribute('open','')};DP.show=DP.showModal;DP.close=function(){if(!this.hasAttribute('open'))return;this.removeAttribute('open');this.dispatchEvent(new w.Event('close'))}}w.HTMLCanvasElement.prototype.getContext=()=>null}});
+  const w=dom.window;await sleep(700);w.__errs=errs;w.X=c=>w.__x(c);return w}
+const mk=(loans,pays,extra={})=>{const L={},P={};for(const l of loans)L[l.id]={no:l.id,customerId:'c1',method:'free',rate:24,orate:0,intT:'pre',createdAt:(l.start||'2026-01-01')+'T00:00:00.000Z',...l};let i=0;for(const p of pays||[]){i++;P[p.id||'q'+i]={id:p.id||'q'+i,createdAt:p.date+'T0'+Math.min(9,i)+':00:00.000Z',amount:(p.prin||0)+(p.int||0),...p}}
+  return{customers:{c1:{id:'c1',name:'시험고객',tel:'010-0000-0001'},...(extra.customers||{})},loans:L,payments:P,notes:{},sales:{},deposits:{},settings:{rate:24}}};
+const pre=(id,d,v)=>({loanId:id,date:d,int:v,prin:0,mon:1,owe:0,pre:1});
+async function pay(w,loanId,o){const $=i=>w.document.getElementById(i),ev=(el,t='input')=>el.dispatchEvent(new w.Event(t,{bubbles:true}));
+  w.X('openPay')(loanId,o.payoff);const fillI=$('paI').value;if(o.date){$('paD').value=o.date;ev($('paD'))}if(o.prin!=null){$('paP').value=String(o.prin);ev($('paP'))}const afterP=$('paI').value;if(o.int!=null){$('paI').value=String(o.int);ev($('paI'))}
+  w.X('payRem')();const rem=!$('paPartW').hidden;if(o.rem){$('paRem').value=o.rem;ev($('paRem'),'change')}const n0=Object.keys(w.X('S').payments).length;
+  for(let k=0;k<(o.tries||4);k++){$('fPay').requestSubmit();await sleep(30);if(!$('dPay').open)break;if(!$('paDup').hidden){$('paDupYes').click();await sleep(30)}}
+  const open=$('dPay').open;if(open)$('dPay').close();return{fillI,afterP,rem,open,saved:Object.keys(w.X('S').payments).length-n0,toast:$('toast').textContent}}
+const st=(w,id,d)=>{w.__T.set(d);const s=w.X('loanState')(w.X('S').loans[id]);return s};
+
+(async()=>{
+ // 1. 이자일 규칙: 대출일 기준 매달 하루 전, 이자일 다음 날부터 연체 1일
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});
+  ok(st(w,'A','2026-11-19').next.due==='2026-11-19'&&st(w,'A','2026-11-19').status==='진행','이자일 10/20 대출 → 11/19, 당일은 진행');
+  ok(st(w,'A','2026-11-20').status==='연체'&&st(w,'A','2026-11-20').overDays===1,'이자일 다음 날 연체 1일');
+  ok(st(w,'A','2026-11-10').payoff===5e6,'첫 이자일 전 완제 = 원금만');
+  ok(!w.__errs.length,'예외 없음(이자일)',w.__errs[0])}
+ // 2. 이자일에 원금 100만을 함께 받으면 이자는 남은 원금 기준 8만
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w.__T.set('2026-11-19');
+  const r=await pay(w,'A',{prin:1e6});ok(r.afterP==='80,000'||r.afterP==='80000','원금 100만과 함께 받을 이자 8만',r.afterP)}
+ // 3. 같은 날 이자 8만 먼저, 원금 100만 나중 → 다음 달 8만 (넘긴 2만이 남으면 안 됨)
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w.__T.set('2026-11-19');
+  await pay(w,'A',{int:80000});await pay(w,'A',{prin:1e6,int:0});const s=st(w,'A','2026-12-19');ok(s.next.un===80000&&s.status==='진행','같은 날 이자 먼저·원금 나중 → 12/19 받을 돈 8만',JSON.stringify([s.next,s.owe]))}
+ // 4. 모자란 이자를 넘긴 뒤 그 돈만 따로 받으면 '모자람'으로 묻지 않음, 다음 달 이자는 그대로 남음
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w.__T.set('2026-11-19');
+  await pay(w,'A',{int:70000,rem:'carry'});w.__T.set('2026-11-25');const r=await pay(w,'A',{int:30000});ok(!r.rem&&r.saved===1,'넘긴 이자 3만만 받기: 모자람 안내 없이 저장');
+  const s=st(w,'A','2026-12-20');ok(s.status==='연체'&&s.overAmt===1e5,'그다음 달(12/19) 이자 10만은 그대로 밀림',JSON.stringify([s.overAmt,s.owe]))}
+ // 5. 완제할 때 이자를 0으로 적으면 바로 끝내지 않고 한 번 더 물음
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-09-20'}],[pre('A','2026-09-20',1e5)])});w.__T.set('2026-12-01');
+  const r=await pay(w,'A',{prin:5e6,int:0,tries:1});ok(r.open&&/받지 않고 끝납니다/.test(r.toast),'완제 이자 0 → 한 번 더 물음',r.toast.slice(0,60));
+  const r2=await pay(w,'A',{prin:5e6,int:0,tries:2});ok(r2.saved===1,'한 번 더 누르면 저장됨')}
+ // 6. 추심 중지 대출: 안내문에 직원용 경고가 들어가지 않고 보내기 막힘
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-09-20',spec:'회생·파산'}],[pre('A','2026-09-20',1e5)])});w.__T.set('2026-12-01');
+  w.X('openMsg')('A');const $=i=>w.document.getElementById(i);ok(!/^※/.test($('msgT').value)&&$('msgSms').hidden&&/멈춰야/.test($('msgWarn').textContent),'추심 중지: 문자 본문 깨끗, 보내기 막힘')}
+ // 7. 지난 수납 확인 문자: 그 입금 직후의 남은 원금
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5),{id:'r1',loanId:'A',date:'2026-11-19',prin:1e6,int:80000},{id:'r2',loanId:'A',date:'2026-12-19',prin:1e6,int:60000}])});w.__T.set('2026-12-20');
+  w.X('openReceipt')('r1');ok(/남은 원금은 4,000,000원/.test(w.document.getElementById('msgT').value),'11/19 확인 문자 남은 원금 400만',w.document.getElementById('msgT').value.split('\n')[1])}
+ // 8. 통장 붙여넣기: 같은 글이 두 번 붙어도 한 건, 제목 줄 없는 은행 표는 넣지 않고 안내
+ {const w=await open({seed:mk([],[])});w.__T.set('2026-12-26');const rp=w.X('readPaste');
+  const one='[Web발신]\n[JB]12/26 14:02\n입금 50,000원\n홍길동\n잔액 1,050,000원';const r=rp(one+'\n'+one,'');ok(r&&r.list.length===1,'같은 문자 두 번 붙여도 1건',r&&r.list.length);
+  const t='2026.12.26 16:00:00\t대체\t30,000\t0\t1,204,567\t관리비\n2026.12.26 15:00:00\t인터넷\t0\t50,000\t1,234,567\t홍길동';const h=rp(t,'');ok(h&&h.head===1&&!h.list.length,'제목 줄 없는 은행 표는 넣지 않음')}
+ // 9. 상담 '1월말 입금' → 다음 해 1월 31일
+ {const w=await open({seed:mk([],[])});const d=w.X('parseNote')('1월말 입금하신대요','2026-12-27').d;ok(d==='2027-01-31','상담 1월말 → 2027-01-31',d);
+  ok(w.X('parseNote')('월말까지','2026-12-27').d==='2026-12-31','상담 월말 → 이번 달 말일')}
+ // 10. 연습 장부: 화면 그리기 예외·NaN 없음, 경영 지표에 자유상환 들어감
+ for(const width of [360,390,1280]){const w=await open({demo:true,width});const d=w.document;w.location.hash='stats';await sleep(300);w.location.hash='customers';await sleep(300);w.location.hash='home';await sleep(300);
+  const b=d.body.cloneNode(true);b.querySelectorAll('script,style,template').forEach(x=>x.remove());const txt=b.textContent;ok(!w.__errs.length,'연습 장부 예외 없음 폭 '+width,w.__errs[0]);ok(!/NaN|undefined/.test(txt),'연습 장부 NaN·undefined 없음 폭 '+width,(txt.match(/.{0,40}(NaN|undefined).{0,20}/)||[''])[0]);
+  if(width===390){const f=d.getElementById('stFut');ok(f&&!f.closest('.card').hidden,'경영 지표 앞으로 받을 돈 보임')}}
+ // 11. 날짜 두 자리 연도 고침
+ {const w=await open({seed:mk([],[])});const i=w.document.createElement('input');i.type='date';i.id='cuBirth';w.document.body.append(i);i.value='0085-03-12';w.X('fixYY')(i);ok(i.value==='1985-03-12','생년월일 85 → 1985',i.value)}
+ console.log(`\n통과 ${oks} · 실패 ${fails.length}`);if(fails.length)console.log(fails.join('\n'));process.exit(fails.length?1:0)})().catch(e=>{console.error(e);process.exit(2)});
