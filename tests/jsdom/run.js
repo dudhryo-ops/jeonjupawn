@@ -57,6 +57,14 @@ const st=(w,id,d)=>{w.__T.set(d);const s=w.X('loanState')(w.X('S').loans[id]);re
  {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-09-20'}],[pre('A','2026-09-20',1e5)])});w.__T.set('2026-12-01');
   const r=await pay(w,'A',{prin:5e6,int:0,tries:1});ok(r.open&&/받지 않고 끝납니다/.test(r.toast),'완제 이자 0 → 한 번 더 물음',r.toast.slice(0,60));
   const r2=await pay(w,'A',{prin:5e6,int:0,tries:2});ok(r2.saved===1,'한 번 더 누르면 저장됨')}
+ // 5-2. 미리 받은(남은) 이자는 완제 때 원금에서 빼지 않고 따로 돌려주라고 알림(사장님 규칙 12-27)
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w.__T.set('2026-11-19');await pay(w,'A',{int:130000,rem:'carry'});const s=st(w,'A','2026-12-01');ok(s.credit===3e4&&s.payoff===5e6,'미리 받은 3만: 완제 금액은 원금 그대로, 돌려줄 돈 3만',JSON.stringify([s.credit,s.payoff]));
+  w.__T.set('2026-12-01');w.X('openPay')('A',true);await sleep(20);ok(/30,000원은 고객에게 따로 돌려주세요/.test(w.document.getElementById('paNote').textContent),'완제 창에 돌려줄 돈 안내',w.document.getElementById('paNote').textContent.slice(0,60));w.document.getElementById('dPay').close();
+  const r=await pay(w,'A',{payoff:true});ok(r.saved===1&&/30,000원은 고객에게 따로 돌려주세요/.test(r.toast),'완제 저장 뒤에도 돌려줄 돈 안내',r.toast.slice(0,80))}
+ // 5-3. 12/17 대출(선이자 2만)을 1/16에 완제하면 원금 100만만
+ {const w=await open({seed:mk([{id:'A',principal:1e6,start:'2026-12-17'}],[pre('A','2026-12-17',2e4)])});ok(st(w,'A','2027-01-16').payoff===1e6,'12/17 대출 1/16 완제 = 원금 100만');const s17=st(w,'A','2027-01-17');ok(s17.payoff===1e6&&s17.status==='연체'&&s17.overDays===1,'1/17(대출한 날과 같은 날짜) 완제 = 원금만, 계속 쓰면 연체 1일',JSON.stringify([s17.payoff,s17.status,s17.overDays]));ok(st(w,'A','2027-01-18').payoff===102e4,'1/18 완제는 원금+한 달 이자');ok(st(w,'A','2027-02-17').payoff===102e4,'2/17 완제는 원금+밀린 1달(1/16분) 이자',st(w,'A','2027-02-17').payoff)}
+ // 5-4. 이자는 한 달 단위: 선이자는 중간에 갚아도 돌려주지 않고, 후이자도 날짜로 나누지 않음(사장님 규칙 12-27)
+ {const w=await open({seed:mk([{id:'A',principal:1e6,start:'2026-12-27'},{id:'B',principal:1e6,start:'2026-12-27',intT:'post'}],[pre('A','2026-12-27',2e4)])});ok(st(w,'A','2027-01-10').payoff===1e6,'선이자 12/27 대출 1/10 완제 = 원금만(날짜로 돌려주지 않음)');ok(st(w,'B','2027-01-10').payoff===102e4,'후이자 12/27 대출 1/10 완제 = 원금+한 달 이자',st(w,'B','2027-01-10').payoff)}
  // 6. 추심 중지 대출: 안내문에 직원용 경고가 들어가지 않고 보내기 막힘
  {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-09-20',spec:'회생·파산'}],[pre('A','2026-09-20',1e5)])});w.__T.set('2026-12-01');
   w.X('openMsg')('A');const $=i=>w.document.getElementById(i);ok(!/^※/.test($('msgT').value)&&$('msgSms').hidden&&/멈춰야/.test($('msgWarn').textContent),'추심 중지: 문자 본문 깨끗, 보내기 막힘')}
