@@ -44,6 +44,15 @@ const st=(w,id,d)=>{w.__T.set(d);const s=w.X('loanState')(w.X('S').loans[id]);re
  {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w.__T.set('2026-11-19');
   await pay(w,'A',{int:70000,rem:'carry'});w.__T.set('2026-11-25');const r=await pay(w,'A',{int:30000});ok(!r.rem&&r.saved===1,'넘긴 이자 3만만 받기: 모자람 안내 없이 저장');
   const s=st(w,'A','2026-12-20');ok(s.status==='연체'&&s.overAmt===1e5,'그다음 달(12/19) 이자 10만은 그대로 밀림',JSON.stringify([s.overAmt,s.owe]))}
+ // 4-2. 이자가 조금이라도 모자라면 물어봄(사장님 규칙 12-27)
+ {const w=await open({seed:mk([{id:'A',principal:3e8,start:'2026-10-20'}],[pre('A','2026-10-20',6e6)])});w.__T.set('2026-11-19');
+  const r=await pay(w,'A',{int:5950000,tries:1});ok(r.rem,'큰 대출 이자 5만원 모자라면 물어봄');const w2=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w2.__T.set('2026-11-19');const r2=await pay(w2,'A',{int:99000,tries:1});ok(r2.rem,'10만원 이자에 9.9만원 들어오면 물어봄');const w3=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w3.__T.set('2026-11-19');const r3=await pay(w3,'A',{int:100000});ok(!r3.rem&&r3.saved===1,'딱 맞으면 묻지 않고 저장')}
+ // 4-3. 밀린 이자가 있는데 원금만 먼저 받아도 받을 이자는 그대로(사장님 규칙 12-27)
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w.__T.set('2027-01-05');const b=st(w,'A','2027-01-05').overAmt;
+  w.__T.set('2027-01-05');await pay(w,'A',{prin:1e6,int:0});const s=st(w,'A','2027-01-05');ok(b===2e5&&s.overAmt===18e4&&s.bal===4e6,'2달 밀림에 원금 100만만 받아도 받을 이자 18만 남음',JSON.stringify([b,s.overAmt,s.bal]));
+  w.__T.set('2027-01-05');const r=await pay(w,'A',{int:180000});const z=st(w,'A','2027-01-05');ok(r.saved===1&&!r.rem&&z.status==='진행'&&z.overAmt===0,'그 18만을 받으면 연체 풀림',JSON.stringify([r.rem,z.status,z.overAmt]))}
+ // 4-4. 이자를 일부만 받으면 기본은 미납(연체)으로 둠(사장님 규칙 12-27)
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5)])});w.__T.set('2026-11-19');await pay(w,'A',{int:70000});const s=st(w,'A','2026-11-20');ok(s.status==='연체'&&s.overAmt===3e4,'이자 7만만 받으면 다음 날 3만 연체',JSON.stringify([s.status,s.overAmt]))}
  // 5. 완제할 때 이자를 0으로 적으면 바로 끝내지 않고 한 번 더 물음
  {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-09-20'}],[pre('A','2026-09-20',1e5)])});w.__T.set('2026-12-01');
   const r=await pay(w,'A',{prin:5e6,int:0,tries:1});ok(r.open&&/받지 않고 끝납니다/.test(r.toast),'완제 이자 0 → 한 번 더 물음',r.toast.slice(0,60));
