@@ -60,6 +60,8 @@ const st=(w,id,d)=>{w.__T.set(d);const s=w.X('loanState')(w.X('S').loans[id]);re
  // 6. 추심 중지 대출: 안내문에 직원용 경고가 들어가지 않고 보내기 막힘
  {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-09-20',spec:'회생·파산'}],[pre('A','2026-09-20',1e5)])});w.__T.set('2026-12-01');
   w.X('openMsg')('A');const $=i=>w.document.getElementById(i);ok(!/^※/.test($('msgT').value)&&$('msgSms').hidden&&/멈춰야/.test($('msgWarn').textContent),'추심 중지: 문자 본문 깨끗, 보내기 막힘')}
+ // 6-2. 이자일 안내 문자에 밀린 이자도 넣음(사장님 규칙 12-27)
+ {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-27'}],[pre('A','2026-10-27',1e5)])});w.__T.set('2026-12-26');const x=w.X('smsTargets')().find(o=>o.L.id==='A');const t=x?w.X('smsText')(x):'';ok(x&&x.amt===2e5&&/200,000원 \(밀린 100,000원 포함\)/.test(t),'이자일 안내: 밀린 10만 포함 20만',t.split('\n').find(l=>/원/.test(l)))}
  // 7. 지난 수납 확인 문자: 그 입금 직후의 남은 원금
  {const w=await open({seed:mk([{id:'A',principal:5e6,start:'2026-10-20'}],[pre('A','2026-10-20',1e5),{id:'r1',loanId:'A',date:'2026-11-19',prin:1e6,int:80000},{id:'r2',loanId:'A',date:'2026-12-19',prin:1e6,int:60000}])});w.__T.set('2026-12-20');
   w.X('openReceipt')('r1');ok(/남은 원금은 4,000,000원/.test(w.document.getElementById('msgT').value),'11/19 확인 문자 남은 원금 400만',w.document.getElementById('msgT').value.split('\n')[1])}

@@ -2681,13 +2681,13 @@ function dueOn(D){const out=[],pi=payIndex(),td=today(),ST=states();
   for(const L of Object.values(S.loans)){if(L.closedAt||L.check||isStop(L))continue;const c=S.customers[L.customerId];if(!c||!String(c.tel||'').replace(/\D/g,''))continue;
     const s=ST[L.id]||loanState(L);if(s.status!=='진행'&&s.status!=='연체')continue;let amt=0;
     if(L.method==='free'){if(s.next&&s.next.due===D)amt=s.next.un||s.mi||0}else{const r=s.rows.find(r=>r.due===D&&r.un>0);if(r)amt=r.un}
-    if(!amt)continue;if((pi[L.id]||[]).some(p=>p.date===td&&!p.nc))continue;out.push({L,c,amt,D})}
+    if(!amt)continue;if((pi[L.id]||[]).some(p=>p.date===td&&!p.nc))continue;const ov=Math.max(0,s.overAmt||0);out.push({L,c,amt:amt+ov,over:ov,D})} /* 사장님 규칙(12-27): 이자일 안내에 밀린 돈도 넣음 */
   return out.sort((a,b)=>(a.c.name||'').localeCompare(b.c.name||'','ko'))}
 function smsTargets(){const td=today(),pre=+S.settings.smsPre||0,ds=[td];if(pre)ds.push(addDays(td,pre));const seen=new Set(),out=[];
-  for(const D of ds)for(const x of dueOn(D)){if(seen.has(x.L.id))continue;seen.add(x.L.id);const g=out.find(o=>o.c.id===x.c.id&&o.D===D);if(g){g.amt+=x.amt;g.Ls.push(x.L)}else out.push({...x,Ls:[x.L]})}return out}
+  for(const D of ds)for(const x of dueOn(D)){if(seen.has(x.L.id))continue;seen.add(x.L.id);const g=out.find(o=>o.c.id===x.c.id&&o.D===D);if(g){g.amt+=x.amt;g.over=(g.over||0)+(x.over||0);g.Ls.push(x.L)}else out.push({...x,Ls:[x.L]})}return out}
 const smsSent=x=>notesOf(x.c.id).some(n=>n.kind==='sms'&&locD(n.at)===today()&&!/입금 확인|확인서|거래내역|예정표/.test(n.text||'')&&x.Ls.some(L=>(n.text||'').includes(L.no)));
 function smsText(x){const co=S.settings,tpl=co.smsTpl||SMS_TPL,td=today();const when=x.D===td?`오늘(${md2(x.D)})`:md2(x.D);
-  const v={상호:co.name,이름:x.c.name,날짜:when,금액:won(x.amt)+(x.Ls.length>1?` (대출 ${x.Ls.length}건)`:''),대출번호:x.Ls.map(L=>L.no).join(', '),계좌:co.bank,전화:co.tel};
+  const v={상호:co.name,이름:x.c.name,날짜:when,금액:won(x.amt)+(x.over>0?` (밀린 ${won(x.over)} 포함)`:'')+(x.Ls.length>1?` (대출 ${x.Ls.length}건)`:''),대출번호:x.Ls.map(L=>L.no).join(', '),계좌:co.bank,전화:co.tel};
   return tpl.split('\n').filter(l=>{const k=l.match(/\{(계좌|전화)\}/g);return !k||k.some(w=>v[w.slice(1,-1)])}).map(l=>l.replace(/\{(상호|이름|날짜|금액|대출번호|계좌|전화)\}/g,(m,w)=>v[w]||'')).join('\n').replace(/^\[\]\s*/,'')}
 /* 연락 기록: 7일 7회 넘지 않게 */
 const isContact=x=>{const t=x.text||'';if(x.kind==='sms')return !/이자일 안내|입금 확인|확인서|거래내역|예정표/.test(t);if(x.kind==='call')return true;if(x.ch)return['전화','방문','문자·카톡'].includes(x.ch);return !x.kind&&!/^\[/.test(t)};
