@@ -3788,7 +3788,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-27.2',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-27.3',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 /* 적던 창을 열어 둔 채 자정이 지나면 오늘 날짜로 채워 둔 칸만 새 날짜로 옮기고 알려 줌. 달력도 새 오늘로 */
 function dayMove(o){const t=today();if(calDay===o||$('v-cal').hidden)calM=calDay='';if($('dQuick').open&&QK){if(QK.d===o)QK.d=t;drawQuick()}
   for(const[d,i,n,ok]of[['dLoan','loD','대출일',!editLoan],['dPay','paD','입금일',!editPay&&!payDep],['dExp','exD','지출 날짜',!editExp]]){const e=$(i);if(!$(d).open||!ok||e.value!==o)continue;const set=v=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};set(t);toast(`날짜가 바뀌어 ${jo(n,'을','를')} ${md2(t)}로 바꿨습니다.`,[[md2(o)+'로 두기',()=>{if($(d).open)set(o)}]])}}
