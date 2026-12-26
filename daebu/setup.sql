@@ -67,8 +67,15 @@ create trigger on_auth_user_created after insert on auth.users
 
 -- 5) 저장 시각·저장한 사람은 서버가 기록
 create or replace function public.docs_touch() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
+  -- 직원은 처음 등록한 사람(createdBy)과 자료 번호를 바꿀 수 없음 (남의 자료를 자기 것으로 바꿔 지우는 것을 막음)
+  if tg_op = 'UPDATE' and auth.uid() is not null
+     and (new.col <> old.col or new.id <> old.id or new.data->'createdBy' is distinct from old.data->'createdBy')
+     and not public.is_owner() then
+    if new.col <> old.col or new.id <> old.id then raise exception '자료 번호는 바꿀 수 없습니다' using errcode = '42501'; end if;
+    new.data := case when old.data ? 'createdBy' then jsonb_set(new.data, '{createdBy}', old.data->'createdBy') else new.data - 'createdBy' end;
+  end if;
   new.updated_at := now();
   new.updated_by := auth.uid();
   return new;
@@ -124,7 +131,7 @@ create policy d_update on public.docs for update to authenticated
 create policy d_delete on public.docs for delete to authenticated
   using (public.is_owner() or (public.is_member() and col <> 'settings' and data->>'createdBy' = auth.uid()::text));
 
-revoke all on public.docs, public.members from anon;
+revoke all on public.docs, public.members from anon, authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
 grant select, update, delete on public.members to authenticated;
 grant execute on function public.is_member(), public.is_owner(), public.mfa_ok(), public.reset_mfa(uuid) to authenticated;

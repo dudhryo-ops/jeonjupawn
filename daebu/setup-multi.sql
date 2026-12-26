@@ -58,8 +58,15 @@ alter table public.docs alter column org_id set default public.my_org();
 
 -- 4) 저장할 때 업체는 서버가 정하고, 나중에 옮길 수 없음
 create or replace function public.docs_touch() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
+  -- 직원은 처음 등록한 사람(createdBy)과 자료 번호를 바꿀 수 없음 (남의 자료를 자기 것으로 바꿔 지우는 것을 막음)
+  if tg_op = 'UPDATE' and auth.uid() is not null
+     and (new.col <> old.col or new.id <> old.id or new.data->'createdBy' is distinct from old.data->'createdBy')
+     and not public.is_owner() then
+    if new.col <> old.col or new.id <> old.id then raise exception '자료 번호는 바꿀 수 없습니다' using errcode = '42501'; end if;
+    new.data := case when old.data ? 'createdBy' then jsonb_set(new.data, '{createdBy}', old.data->'createdBy') else new.data - 'createdBy' end;
+  end if;
   if tg_op = 'UPDATE' then new.org_id := old.org_id;
   elsif auth.uid() is not null then new.org_id := public.my_org(); end if;
   new.updated_at := now(); new.updated_by := auth.uid();
