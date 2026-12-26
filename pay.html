@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>입금계좌 안내 | 전주전당포대부</title>
+<meta property="og:title" content="입금계좌 안내">
+<meta property="og:description" content="전주전당포대부 063-255-5432">
+<link rel="icon" href="/favicon-32.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171c);--g:light-dark(#f2f4f6,#202027);--ink:light-dark(#191f28,#f2f4f6);--sub:light-dark(#4e5968,#b0b8c1);--blue:#1b64da;--bsoft:light-dark(#e8f3ff,#1b2a3d);--btx:light-dark(#1b64da,#7db5ff)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#fff;background:var(--bg);color:#191f28;color:var(--ink);font:17px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:480px;margin:0 auto;padding:28px 20px calc(28px + env(safe-area-inset-bottom))}
+.nm{font-weight:700;margin:0 0 20px}h1,h2{font-size:15px;font-weight:600;color:#4e5968;color:var(--sub);margin:0 0 6px}
+section{background:#f2f4f6;background:var(--g);border-radius:18px;padding:20px;margin-bottom:14px}
+.num{display:block;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font-family:inherit;font-weight:700;font-size:26px;font-size:clamp(22px,7.4vw,30px);line-height:1.3;text-align:left;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-user-select:text;user-select:text}
+.who{margin:2px 0 0;color:#4e5968;color:var(--sub)}
+.bt{display:flex;gap:10px;margin-top:16px}.bt>*{flex:1;min-height:54px;display:flex;align-items:center;justify-content:center;border:0;border-radius:14px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;text-decoration:none;cursor:pointer;text-align:center;padding:0 8px}
+.p{background:#1b64da;color:#fff}.s{background:#e8f3ff;background:var(--bsoft);color:#1b64da;color:var(--btx)}
+:focus-visible{outline:3px solid #3182f6;outline-offset:2px}.ok{min-height:26px;margin:4px 0 0;text-align:center;font-weight:600}.no{color:#4e5968;color:var(--sub);margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p class="nm">전주전당포대부</p>
+<section id="acc" hidden><h1>입금계좌</h1><button type="button" class="num" id="no" aria-label="계좌번호 복사"></button><p class="who" id="who"></p><div class="bt"><button type="button" class="p" id="cp">계좌번호 복사</button></div></section>
+<section id="bad" hidden><h1>계좌를 확인할 수 없습니다</h1><p class="no">링크가 잘렸거나 바뀐 계좌입니다. 입금하지 말고 아래 번호로 먼저 확인해 주세요.</p></section>
+<section><h2>문의전화</h2><a class="num" id="tel" href="tel:0632555432" style="text-decoration:none">063-255-5432</a><div class="bt"><a class="p" href="tel:0632555432">전화 걸기</a><button type="button" class="s" id="tc">번호 복사</button></div></section>
+<p class="ok" id="ok" role="status" aria-live="polite"></p>
+</main>
+<script>
+/* 등록한 계좌만 보여 줌. 링크 속 글자는 열쇠일 뿐 계좌가 아니므로 남이 자기 계좌로 바꿔 보낼 수 없음. 등록: tests/paylink.js */
+var D=/*D*/{"ey9ptlpa4v":{"s":"+B1/ytaTtPn5jQ/2rDIObw==","i":"8bfggn5E36NYyVcI","c":"aYSV6vzFt9QJUXzwAph/FYDNVJJ4FskSTJP/CxOejczgizJhiAYLz7FhE9OzLo7cmpz4KuKq7r0ZTMbiCuzgAodbPmCj5Y8="}}/*E*/;
+var $=function(i){return document.getElementById(i)},T=0;
+function cyr(t,h){h=h||0;var a=0xdeadbeef^h,b=0x41c6ce57^h,i,c;for(i=0;i<t.length;i++){c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
+function say(t){$('ok').textContent=t;clearTimeout(T);T=setTimeout(function(){$('ok').textContent=''},4000)}
+function old(t){var x=document.createElement('textarea'),r=false;x.value=t;x.readOnly=true;x.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);try{r=document.execCommand('copy')}catch(e){}x.remove();return r}
+function copy(t,m){var f=function(){say(old(t)?m:'복사가 안 되면 번호를 길게 눌러 주세요')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){say(m)},f);else f()}
+$('tc').onclick=function(){copy('063-255-5432','전화번호를 복사했습니다')};
+var b64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})},N=0;
+function load(){var me=++N,k=location.hash.slice(1).replace(/[^0-9a-z]/g,''),d=Object.prototype.hasOwnProperty.call(D,cyr(k,7))?D[cyr(k,7)]:null,bad=function(){if(me!==N)return;$('acc').hidden=true;$('bad').hidden=false};
+ if(!d||!window.crypto||!crypto.subtle)return bad();
+ crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']).then(function(m){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(d.s),iterations:100000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(q){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.i)},q,b64(d.c))}).then(function(r){if(me!==N)return;var o=JSON.parse(new TextDecoder().decode(r)),f=function(){copy(o.n.replace(/\D/g,''),'계좌번호를 복사했습니다')};$('no').textContent=o.n;$('who').textContent=o.b+' · 예금주 '+o.h;$('no').onclick=$('cp').onclick=f;$('bad').hidden=true;$('acc').hidden=false}).catch(bad)}
+addEventListener('hashchange',load);load();
+</script>
+</body>
+</html>
