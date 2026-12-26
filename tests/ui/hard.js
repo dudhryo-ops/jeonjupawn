@@ -1,7 +1,7 @@
 // 모든 고객을 긴 이름·전화 두 개·큰 금액으로 바꿔 겹침·잘림을 찾음. 가려진 글자는 실제로 그 자리에 무엇이 그려지는지로 확인
 const path=require('path'),U=process.env.UI||__dirname+'/';const L=require(U+'lib'),seed=require(U+'seed')(40),file=process.argv[2]||U+'../../daebu/index.html';
 Object.assign(seed.settings,{useSales:true,useVault:true,name:'한빛대부'});const T=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
-const NM=['NGUYEN THI PHUONG THAO','유만규 (유지수)','ABDURAKHMANOV SHERZOD','김민수'];Object.values(seed.customers).forEach((c,i)=>{c.name=NM[i%4]+(i>3?' '+i:'');c.tel=i%3?'010-1111-2222, 010-3333-4444(아내)':'010-1111-2222'});
+const NM=['NGUYEN THI PHUONG THAO','가상규 (가상수)','ABDURAKHMANOV SHERZOD','김민수'];Object.values(seed.customers).forEach((c,i)=>{c.name=NM[i%4]+(i>3?' '+i:'');c.tel=i%3?'010-1111-2222, 010-3333-4444(아내)':'010-1111-2222'});
 Object.values(seed.loans).forEach((l,i)=>{if(i%2)l.principal=130000000+i*1230000;l.collateral='24k(10돈) 목걸이, 팔찌, 반지 세트 외'});
 seed.loans.zz={...seed.loans.l1_0,id:'zz',no:'2208-001',customerId:'c1',principal:130000000,start:'2023-08-01',method:'free',term:'',rate:24};seed.sales={s1:{id:'s1',kind:'담보',name:NM[0],item:'24k 목걸이 10돈',buy:123000000,sell:135000000,sellDate:T,loanDate:T}};seed.deposits={d1:{id:'d1',name:'국민'+NM[0],amount:123500000,date:T,time:'10:00'}};
 L.serve(file,8391);

@@ -420,7 +420,7 @@
   function delDoc(col, id) {
     const k = kOf(col, id);
     if (out.delete(k)) outSave();
-    const p = flushQ().then(() => delNow(col, id)).finally(() => { if (gone.get(k) === p) gone.delete(k) });
+    const p = (q.length ? flushQ() : chain).then(() => delNow(col, id)) /* 여러 건을 지울 때 한 건씩 줄 서지 않게 */.finally(() => { if (gone.get(k) === p) gone.delete(k) });
     gone.set(k, p); return p;
   }
   async function delNow(col, id) {
@@ -436,6 +436,7 @@
 
   const db = {
     late,
+    fresh: () => Promise.race([syncNew(), new Promise(r => setTimeout(r, 8000))]).catch(() => {}),
     collection(col) {
       return {
         onSnapshot(cb, err) {
