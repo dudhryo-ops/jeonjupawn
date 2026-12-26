@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<title>입금계좌 안내 | 전주전당포대부</title>
-<meta property="og:title" content="입금계좌 안내">
-<meta property="og:description" content="전주전당포대부 063-255-5432">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://olshdmknyhoainuytyqz.supabase.co; base-uri 'none'; form-action 'none'">
+<title>계좌&amp;전화 복사하기</title>
+<meta property="og:title" content="계좌&amp;전화 복사하기">
+<meta property="og:description" content="계좌번호와 문의전화를 눌러서 복사하세요">
 <link rel="icon" href="/favicon-32.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#17171c);--g:light-dark(#f2f4f6,#202027);--ink:light-dark(#191f28,#f2f4f6);--sub:light-dark(#4e5968,#b0b8c1);--blue:#1b64da;--bsoft:light-dark(#e8f3ff,#1b2a3d);--btx:light-dark(#1b64da,#7db5ff)}
@@ -27,25 +27,35 @@ section{background:#f2f4f6;background:var(--g);border-radius:18px;padding:20px;m
 </head>
 <body>
 <main>
-<p class="nm">전주전당포대부</p>
+<p class="nm" id="nm"></p>
+<p class="no" id="wait" role="status">계좌를 불러오는 중입니다</p>
+<section id="net" hidden><h1>인터넷 연결을 확인해 주세요</h1><p class="no">계좌를 불러오지 못했습니다.</p><div class="bt"><button type="button" class="p" id="re">다시 불러오기</button></div></section>
 <section id="acc" hidden><h1>입금계좌</h1><button type="button" class="num" id="no" aria-label="계좌번호 복사"></button><p class="who" id="who"></p><div class="bt"><button type="button" class="p" id="cp">계좌번호 복사</button></div></section>
-<section id="bad" hidden><h1>계좌를 확인할 수 없습니다</h1><p class="no">링크가 잘렸거나 바뀐 계좌입니다. 입금하지 말고 아래 번호로 먼저 확인해 주세요.</p></section>
-<section><h2>문의전화</h2><a class="num" id="tel" href="tel:0632555432" style="text-decoration:none">063-255-5432</a><div class="bt"><a class="p" href="tel:0632555432">전화 걸기</a><button type="button" class="s" id="tc">번호 복사</button></div></section>
+<section id="bad" hidden><h1>계좌를 확인할 수 없습니다</h1><p class="no">링크가 잘렸거나 바뀐 계좌입니다. 입금하지 말고, 문자를 보낸 업체에 전화로 먼저 확인해 주세요.</p></section>
+<section id="ts" hidden><h2>문의전화</h2><a class="num" id="tel" style="text-decoration:none"></a><div class="bt"><a class="p" id="call">전화 걸기</a><button type="button" class="s" id="tc">번호 복사</button></div></section>
 <p class="ok" id="ok" role="status" aria-live="polite"></p>
 </main>
 <script>
-/* 등록한 계좌만 보여 줌. 링크 속 글자는 열쇠일 뿐 계좌가 아니므로 남이 자기 계좌로 바꿔 보낼 수 없음. 등록: tests/paylink.js */
+/* 링크 속 글자는 열쇠일 뿐 계좌가 아니므로 남이 자기 계좌로 바꿔 보낼 수 없음 */
 var D=/*D*/{"ey9ptlpa4v":{"s":"+B1/ytaTtPn5jQ/2rDIObw==","i":"8bfggn5E36NYyVcI","c":"aYSV6vzFt9QJUXzwAph/FYDNVJJ4FskSTJP/CxOejczgizJhiAYLz7FhE9OzLo7cmpz4KuKq7r0ZTMbiCuzgAodbPmCj5Y8="}}/*E*/;
 var $=function(i){return document.getElementById(i)},T=0;
 function cyr(t,h){h=h||0;var a=0xdeadbeef^h,b=0x41c6ce57^h,i,c;for(i=0;i<t.length;i++){c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
 function say(t){$('ok').textContent=t;clearTimeout(T);T=setTimeout(function(){$('ok').textContent=''},4000)}
 function old(t){var x=document.createElement('textarea'),r=false;x.value=t;x.readOnly=true;x.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);try{r=document.execCommand('copy')}catch(e){}x.remove();return r}
 function copy(t,m){var f=function(){say(old(t)?m:'복사가 안 되면 번호를 길게 눌러 주세요')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){say(m)},f);else f()}
-$('tc').onclick=function(){copy('063-255-5432','전화번호를 복사했습니다')};
+var P={url:'https://olshdmknyhoainuytyqz.supabase.co',key:'sb_publishable_kngLfeLUgOPLsSXwFN05dQ_0gxLE-de'};/*P*/
 var b64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})},N=0;
-function load(){var me=++N,k=location.hash.slice(1).replace(/[^0-9a-z]/g,''),d=Object.prototype.hasOwnProperty.call(D,cyr(k,7))?D[cyr(k,7)]:null,bad=function(){if(me!==N)return;$('acc').hidden=true;$('bad').hidden=false};
- if(!d||!window.crypto||!crypto.subtle)return bad();
- crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']).then(function(m){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(d.s),iterations:100000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(q){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.i)},q,b64(d.c))}).then(function(r){if(me!==N)return;var o=JSON.parse(new TextDecoder().decode(r)),f=function(){copy(o.n.replace(/\D/g,''),'계좌번호를 복사했습니다')};$('no').textContent=o.n;$('who').textContent=o.b+' · 예금주 '+o.h;$('no').onclick=$('cp').onclick=f;$('bad').hidden=true;$('acc').hidden=false}).catch(bad)}
+var show=function(id){['wait','net','bad','acc'].forEach(function(x){$(x).hidden=x!==id});if(id!=='acc')$('ts').hidden=true};
+function card(o){var m=/^(\D*?)\s*(\d(?:[\d\s-]*\d)?)(?:\s+(.*))?$/.exec(o.bank||'');if(!m)return show('bad');var f=function(){copy(m[2].replace(/\D/g,''),'계좌번호를 복사했습니다')},t=String(o.tel||''),h='tel:'+t.replace(/[^\d+]/g,'');
+ $('nm').textContent=o.name||'';$('no').textContent=m[2];$('who').textContent=[m[1],m[3]&&'예금주 '+m[3]].filter(Boolean).join(' · ');$('no').onclick=$('cp').onclick=f;show('acc');
+ $('ts').hidden=!t;$('tel').textContent=t;$('tel').href=$('call').href=h;$('tc').onclick=function(){copy(t,'전화번호를 복사했습니다')}}
+/* 새 링크: 서버의 기본 정보에서 읽음. 옛 링크(12-27.8): 이 파일에 암호로 넣어 둔 것 */
+function load(){var me=++N,k=location.hash.slice(1).replace(/[^0-9a-z]/g,''),ok=function(o){if(me===N)o?card(o):show('bad')};$('nm').textContent='';show('wait');
+ if(/^[a-z2-9]{16}[0-5][0-5]$/.test(k)){var c=window.AbortController?new AbortController():null,z=setTimeout(function(){if(c)c.abort()},12000);
+  return fetch(P.url+'/rest/v1/rpc/pay_card',{method:'POST',headers:{apikey:P.key,'content-type':'application/json'},body:JSON.stringify({k:k}),signal:c?c.signal:undefined}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(o){ok(Array.isArray(o)?o[0]:o)}).catch(function(){if(me===N)show('net')}).then(function(){clearTimeout(z)})}
+ var d=Object.prototype.hasOwnProperty.call(D,cyr(k,7))?D[cyr(k,7)]:null;if(!d||!window.crypto||!crypto.subtle)return ok(null);
+ crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']).then(function(m){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(d.s),iterations:100000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(q){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.i)},q,b64(d.c))}).then(function(r){var o=JSON.parse(new TextDecoder().decode(r));ok({name:'전주전당포대부',bank:[o.b,o.n,o.h].join(' '),tel:'063-255-5432'})}).catch(function(){ok(null)})}
+$('re').onclick=load;
 addEventListener('hashchange',load);load();
 </script>
 </body>
