@@ -96,3 +96,8 @@
 - 문자 맨 아래 두 줄은 telEnd: 문의전화, 계좌&전화 복사하기 링크(/pay#payId+계좌자리+전화자리). 서버 함수 pay_card(daebu/setup-pay.sql)가 상호·계좌·전화만 돌려줌. 고객 자료는 안 읽음
 - 여러 업체용(setup-multi.sql)으로 바꿀 때: 다른 업체도 우리 주소(jeonjupawn.co.kr/pay)로 계좌 화면을 만들 수 있게 되므로, 가입 승인된 업체(orgs.active)만 돌려주게 고칠 것
 - 점검: tests/ui/pay.js(연습 서버 필요), sms.js
+
+## 12-27.11
+- 필수 창: 적어도 빨간 글이 남던 것, 자동 완성으로 채운 칸을 빈칸으로 보던 것, 다른 기기에서 저장해도 안 닫히던 것 고침(coRead·coDone). 점검 tests/ui/must.js
+- 여러 명 보내기: 순서를 기기에 남겨 폰이 장부를 새로 열어도 이어짐(mqSave·mqResume). 점검 tests/ui/queue.js
+- 복사 링크는 연체 문구 번호별 체크(copy), 이자 안내 등은 설정 체크(lkOff)

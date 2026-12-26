@@ -694,6 +694,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
         <label>알림 시각<input id="sSmsT" type="time" value="12:00"></label>
         <label>누구에게<select id="sSmsPre"><option value="0">이자일 당일</option><option value="1">당일 + 하루 전</option><option value="3">당일 + 3일 전</option></select></label>
         <label class="full">문자 내용<textarea id="sSmsTpl" rows="5"></textarea></label>
+        <label class="full" style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input id="sLk" type="checkbox" style="width:22px;min-height:22px;margin:0;flex:none"> 맨 아래에 계좌&amp;전화 복사하기 링크 넣기</label>
         <p class="note full" style="margin:0">바꿔 넣는 말: {상호} {이름} {날짜} {금액} {대출번호} {계좌} {전화}</p>
       </div>
       <div class="bar" style="margin-top:12px"><button class="pri" id="sSave">회사 정보 저장</button><span class="note" id="sMsg"></span></div>
@@ -900,7 +901,6 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
   <div class="seg tpN" id="tpN" role="group" aria-label="문구 번호"></div><div class="tpO" id="tpO"></div>
   <label style="display:block;font-size:14px">덧붙일 말(선택)<textarea id="tpX" rows="2" maxlength="300" placeholder="예: 연락 부탁드립니다."></textarea></label>
   <p class="note" style="margin:12px 0 0">문의전화와 입금계좌는 기본 정보에서 가져옵니다. <button type="button" class="sm" id="tpCo">기본 정보 고치기</button></p>
-  <label class="tpC" id="tpLkW" hidden><input type="checkbox" id="tpLk"> 맨 아래에 계좌&amp;전화 복사하기 링크 넣기</label>
   <div class="note" style="margin:12px 0 4px">이렇게 나갑니다</div><div class="tpP" id="tpP"></div>
   <div class="dlgbar"><button type="button" class="pri" id="tpGo">저장</button></div></div></dialog>
 <dialog id="dCo" class="modal"><div class="body"><h3>기본 정보</h3><p class="note" id="coMust" hidden style="margin:0 0 8px;color:var(--ink);font-weight:600">처음 한 번만 적으면 됩니다. 저장해야 장부를 쓸 수 있습니다.</p><p class="note" style="margin-top:0">모든 안내 문자와 서류가 여기서 가져다 씁니다. 평소에는 '기본'이 들어가고, 문자를 보낼 때 서브로 바꿀 수 있습니다.</p>
@@ -929,7 +929,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
   <div class="spTpR" id="spTpW" hidden><label>연체 안내 기본 문구<select id="spTp"></select></label><button type="button" class="sm" id="spTpE">문구 고치기</button></div>
   <ul class="list" id="spL" style="max-height:52vh;overflow:auto"></ul>
   <button type="button" class="sm" id="spXls" hidden style="margin-top:10px">문자 사이트용 엑셀 (번호·이름·내용)</button>
-  <p class="note" id="spNight" hidden style="margin:10px 0 0">체크한 것은 그대로 남아 있습니다. 아침 8시가 지나면 바로 보낼 수 있습니다.</p>
+  <p class="note" id="spHow" hidden style="margin:8px 0 0">한 명씩 문자 앱이 열립니다. 보내고 장부로 돌아오면 다음 사람이 바로 나옵니다.</p><p class="note" id="spNight" hidden style="margin:10px 0 0">체크한 것은 그대로 남아 있습니다. 아침 8시가 지나면 바로 보낼 수 있습니다.</p>
   <div class="dlgbar"><button class="pri" id="spGo">차례로 보내기</button></div></div></dialog>
 <dialog id="dPaste" class="modal"><div class="body"><h3>통장 내역 붙여넣기</h3>
   <p class="note" style="margin-top:0">은행 입금 문자, 거래내역 글자, 엑셀 칸을 그대로 붙여 넣으세요. 은행 앱을 캡처한 사진에서 글자를 길게 눌러 복사한 것도 됩니다.</p>
@@ -1282,6 +1282,7 @@ html.iapp .toast{bottom:104px}html.iapp dialog.drawer #vBody{padding-bottom:64px
 input[type=checkbox]{flex:none}#paWs{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none;margin:6px 0 0}
 .spR{display:flex;align-items:center;gap:10px}.spR .main{flex:1 1 auto;min-width:0}.spR .bad{color:var(--bad,#d33)}
 .spB{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;flex:0 0 auto;width:min(196px,52%)}.spB button{min-height:40px;font-size:13px;white-space:nowrap;padding:0 2px}.spB button:disabled{opacity:.35}.spR{flex-wrap:wrap}.spR .main{flex:1 1 0;min-width:0}.spR .sub{white-space:normal;overflow:visible;text-overflow:clip}.spR .sub .bad{display:block}.spR .spOff{font-size:13px;color:var(--mute);padding:6px 0;min-height:32px;background:none;border:0;text-decoration:underline}.spB.one{grid-template-columns:1fr;width:110px}.spTpR{display:flex;gap:8px;align-items:flex-end;margin:8px 0}.spTpR label{flex:1;min-width:0;font-size:13px;color:var(--mute)}.spTpR select{width:100%;margin-top:4px}.tpN{grid-template-columns:repeat(5,1fr)}.tpO{display:grid;gap:4px;margin:10px 0}.tpC{display:flex;gap:10px;align-items:center;min-height:40px;font-size:16px;color:var(--ink)}.tpC input{width:22px;height:22px;min-height:22px;margin:0}.coL{display:block;font-size:15px;font-weight:700;color:var(--ink);margin:24px 0 8px}.coS+.coS{margin-top:16px}.coH{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:4px;font-size:14px;color:var(--mute)}.coH b{flex:1;font-weight:600}.coH .coX{min-height:32px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}.coG{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}.coG .full{grid-column:1/-1}#dCo input{width:100%;margin:0;font-size:17px;min-height:48px}#dCo input.bad{border-color:var(--red,#f04452)}.coAdd{width:100%;min-height:44px;margin-top:12px}.coE{color:var(--red,#d22030);font-size:15px;font-weight:600;margin:12px 0 0}.coE:empty{display:none}.coBox{background:var(--soft);border-radius:12px;padding:16px}.coBox>button{margin-top:12px;width:100%;min-height:44px}.coR{display:flex;gap:12px;padding:4px 0;font-size:15px}.coR>span{flex:0 0 64px;color:var(--mute)}.coR>div{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ink)}.coR small{color:var(--mute)}
+.smsWho{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tpP{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}.spOffH{display:block}.spOffH summary{padding:10px 0;font-size:14px;color:var(--mute)}.spOffR{display:flex;justify-content:space-between;align-items:center;padding:6px 0}#spL{overscroll-behavior:contain}#msgNo,#spGo:disabled{white-space:normal}#spGo:disabled,#msgNo:disabled{background:var(--soft);color:var(--ink);opacity:.75;border-color:transparent}.spR .spAc{flex:1 0 100%;width:100%;margin:8px 0 0}
 @media(max-width:360px){.spR{flex-wrap:wrap}.spB{width:100%}}@media(max-width:380px){html.zoomed .payWho .nw{display:inline-block;max-width:100%;white-space:normal}html.zoomed #dPay .strip :is(b,b *){white-space:normal;word-break:keep-all}html.zoomed #todoList li:has(.acts>:nth-child(2)){flex-wrap:wrap}html.zoomed #todoList li:has(.acts>:nth-child(2))>.main{flex:1 1 100%}html.zoomed #todoList li:has(.acts>:nth-child(2))>.acts{margin-left:auto}html.zoomed .wk{gap:2px}html.zoomed .wk button{padding-inline:0;font-size:10px;white-space:nowrap}html.zoomed .wk button b{font-size:10px;letter-spacing:-.07em}}
 .toast{cursor:pointer}.dfb{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--acc2);color:var(--ink);border-radius:12px;padding:8px 8px 8px 14px;margin:0 0 12px;font-size:14px}
@@ -1666,7 +1667,7 @@ const LT={
  vi:{hi:'Xin chào {n}.',due:'Ngày trả lãi: {d}. Số tiền: {a}.',pay:"Ngày thanh toán: {d}. Số tiền: {a}.",over:"Khoản vay ngày {l} đã quá hạn {o} ngày. Vui lòng kiểm tra và thanh toán.",owe:'Đã quá hạn thanh toán. Số tiền chưa trả: {a}. Vui lòng kiểm tra và thanh toán.',recv:'Chúng tôi đã nhận {a} ngày {d}. Tiền gốc còn lại: {r}.',acc:'Tài khoản',paid:'Nếu bạn đã thanh toán, vui lòng bỏ qua tin nhắn này.',ty:'Cảm ơn.'}};
 let MX=null;
 const wonF=n=>Math.round(n||0).toLocaleString('en-US')+' KRW';
-function msgBuild(){const x=MX,co={...S.settings,bank:x.tp&&!x.tp.o.includes('acct')?'':acct()},end=telEnd('',x.tp?.x,co.bank),lg=$('msgLg').value,tn=x.tp?'':$('msgTn').value,hd=co.name?`[${co.name}] `:'',f=LT[lg];let t=x.ko;
+function msgBuild(){const x=MX,co={...S.settings,bank:x.tp&&!x.tp.o.includes('acct')?'':acct()},end=telEnd('',x.tp?.x,x.tp?x.tp.o.includes('copy')?acct():'':lkA()),lg=$('msgLg').value,tn=x.tp?'':$('msgTn').value,hd=co.name?`[${co.name}] `:'',f=LT[lg];let t=x.ko;
   if(!f&&tn==='short'&&x.k!=='recv')t=x.k==='over'?`${hd}${x.n}님, ${x.o}일 연체 중입니다. 입금 부탁드립니다.${co.bank?'\n'+co.bank:''}${end}`:`${hd}${x.n}님, ${md2(x.d)} ${x.w||'이자'} ${won(x.a)}입니다.${co.bank?'\n'+co.bank:''}${end}`;
   else if(!f&&tn==='acc'&&x.k!=='recv')t=`${hd}입금 계좌 안내\n${co.bank||'(기본 정보에서 입금계좌를 적어 주세요)'}\n금액: ${won(x.a)}${end}`;
   else if(f){const r=s=>s.replace(/\{(\w)\}/g,(m,k)=>({n:x.n,a:wonF(x.a),d:x.d,r:wonF(x.r)})[k]??m);t=[hd+r(f.hi),...(x.k==='over'&&x.os?.length?x.os.map(([l,o])=>f.over.replace('{l}',l)  .replace('{o}',o)).concat(x.tp?.o.includes('amt')?[r(f.owe)]:[]):[r(x.k==='due'&&x.w&&f.pay||f[x.k])]),...(x.k!=='recv'&&co.bank?[`${f.acc}: ${co.bank}`]:[]),...(x.k!=='recv'?[f.paid]:[]),f.ty,...(telNow()?['☎ '+telNow()]:[]),'','(한국어)',x.ko].join('\n')}
@@ -1704,25 +1705,30 @@ const CMAX=6,BKS='KB국민은행 신한은행 우리은행 하나은행 NH농협
 const acSplit=v=>{const m=/^(\D*?)\s*(\d(?:[\d\s-]*\d)?)?(?:\s+(.*))?$/.exec(String(v||'').trim())||[];return m[2]?{b:m[1]||'',n:m[2],h:m[3]||''}:{b:String(v||'').trim(),n:'',h:''}},acJoin=x=>[x.b,x.n,x.h].map(v=>String(v||'').trim().replace(/\s+/g,' ')).filter(Boolean).join(' ');
 let CE=null;
 const coMiss=()=>!S.settings.name||!S.settings.tel||!S.settings.bank;
-function coOpen(must){if(!owner)return toast('기본 정보는 관리자만 고칠 수 있습니다.');if(!(CE&&CE.must)){const t=telList(),a=banks().map(acSplit);CE={n:S.settings.name||'',t:t.length?[...t]:[''],a:a.length?a:[{b:'',n:'',h:''}]}}CE.must=!!must;coDraw();if(!$('dCo').open)$('dCo').showModal()}
+function coOpen(must){if(CE&&!$('dCo').open&&!must)CE=null;if(!owner)return toast('기본 정보는 관리자만 고칠 수 있습니다.');if(!(CE&&CE.must)){const t=telList(),a=banks().map(acSplit);CE={n:S.settings.name||'',t:t.length?[...t]:[''],a:a.length?a:[{b:'',n:'',h:''}]}}CE.must=!!must;coDraw();if(!$('dCo').open)$('dCo').showModal()}
 function coDraw(){const c=CE,x=(k,i,l)=>i?`<button type="button" class="coX" data-cx="${k}" data-i="${i}" aria-label="${l} ${slotN(i)} 지우기">지우기</button>`:'',up=(k,i)=>i?`<button type="button" class="coX" data-cu="${k}" data-i="${i}">기본으로</button>`:'';
   $('coMust').hidden=!c.must;$('coN').value=c.n;
   $('coT').innerHTML=c.t.map((v,i)=>`<div class="coS"><div class="coH"><b>${slotN(i)}${i?'':' (필수)'}</b>${up('t',i)}${x('t',i,'문의전화')}</div><input data-ct="${i}" value="${esc(v)}" inputmode="tel" autocomplete="off" maxlength="20" placeholder="063-000-0000" aria-label="문의전화 ${slotN(i)}"></div>`).join('');
   $('coA').innerHTML=c.a.map((v,i)=>`<div class="coS"><div class="coH"><b>${slotN(i)}${i?'':' (필수)'}</b>${up('a',i)}${x('a',i,'입금계좌')}</div><div class="coG"><input data-ca="b" data-i="${i}" value="${esc(v.b)}" list="bkList" autocomplete="off" maxlength="20" placeholder="은행" aria-label="입금계좌 ${slotN(i)} 은행"><input data-ca="n" data-i="${i}" value="${esc(v.n)}" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="계좌번호" aria-label="입금계좌 ${slotN(i)} 계좌번호"><input class="full" data-ca="h" data-i="${i}" value="${esc(v.h)}" autocomplete="off" maxlength="30" placeholder="예금주" aria-label="입금계좌 ${slotN(i)} 예금주"></div></div>`).join('');
   for(const[k,id,l]of[['t','coTA','전화'],['a','coAA','계좌']]){$(id).hidden=c[k].length>=CMAX;$(id).textContent=`서브 ${l} 추가 (${c[k].length-1}/5)`}}
 $('bkList').innerHTML=BKS.map(b=>`<option value="${b}">`).join('');
-$('dCo').addEventListener('input',e=>{const o=e.target,d=o.dataset;o.classList.remove('bad');if(o.id==='coN')CE.n=o.value;else if(d.ct){if(/^[\d-]*$/.test(o.value)&&o.selectionStart===o.value.length&&!/^1[5-9]/.test(o.value))o.value=fmtTel(o.value);CE.t[d.ct]=o.value}else if(d.ca)CE.a[d.i][d.ca]=o.value});
-$('dCo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,i=+d.i,foc=q=>$('dCo').querySelector(q)?.focus();
-  if(d.cx){const v=CE[d.cx].splice(i,1)[0];coDraw();if(typeof v==='string'?v:acJoin(v))toast(`${slotN(i)}${d.cx==='t'?' 전화를':' 계좌를'} 지웠습니다. 저장해야 바뀝니다.`,[['되돌리기',()=>{if(!CE)return;CE[d.cx].splice(i,0,v);coDraw()}]])}
+/* 화면에 보이는 글자가 늘 기준: 자동 완성처럼 입력 신호 없이 채워진 칸도 놓치지 않게 저장·더하기·지우기 직전에 다시 읽음 */
+const coRead=()=>{if(!CE)return;CE.n=$('coN').value;for(const o of $('dCo').querySelectorAll('[data-ct]'))CE.t[o.dataset.ct]=o.value;for(const o of $('dCo').querySelectorAll('[data-ca]'))CE.a[o.dataset.i][o.dataset.ca]=o.value};
+/* 다른 기기(또는 다른 창)에서 이미 저장했으면 떠 있던 필수 창을 닫음 */
+const coDone=()=>{if(!CE?.must||CE.sv||coMiss()||!$('dCo').open)return;CE=null;$('dCo').close();toast('기본 정보가 이미 저장되어 있어 창을 닫았습니다.')};
+$('dCo').addEventListener('change',()=>{coRead();$('coErr').textContent=''});
+$('dCo').addEventListener('input',e=>{if(!CE)return;$('coErr').textContent='';const o=e.target,d=o.dataset;o.classList.remove('bad');if(o.id==='coN')CE.n=o.value;else if(d.ct){if(/^[\d-]*$/.test(o.value)&&o.selectionStart===o.value.length&&!/^1[5-9]/.test(o.value))o.value=fmtTel(o.value);CE.t[d.ct]=o.value}else if(d.ca)CE.a[d.i][d.ca]=o.value});
+$('dCo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!CE)return;coRead();const d=b.dataset,i=+d.i,foc=q=>$('dCo').querySelector(q)?.focus();
+  if(d.cx){const v=CE[d.cx].splice(i,1)[0];coDraw();if(typeof v==='string'?v:acJoin(v))toast(`${slotN(i)}${d.cx==='t'?' 전화를':' 계좌를'} 지웠습니다. 저장해야 바뀝니다.`,[['되돌리기',()=>{if(!CE)return;coRead();CE[d.cx].splice(i,0,v);coDraw()}]])}
   else if(d.cu){const a=CE[d.cu];a.unshift(a.splice(i,1)[0]);coDraw()}
   else if(b.id==='coTA'){CE.t.push('');coDraw();foc(`[data-ct="${CE.t.length-1}"]`)}
   else if(b.id==='coAA'){CE.a.push({b:'',n:'',h:''});coDraw();foc(`[data-ca=b][data-i="${CE.a.length-1}"]`)}});
 $('dCo').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.target.tagName!=='INPUT')return;e.preventDefault();const a=[...$('dCo').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():$('coGo').click()});
-$('coGo').addEventListener('click',async()=>{const c=CE,no=(q,m)=>{const e=$('dCo').querySelector(q);$('coErr').textContent=m;e.classList.add('bad');e.focus();e.scrollIntoView({block:'center'})},dg=v=>String(v).replace(/\D/g,'');$('coErr').textContent='';
+$('coGo').addEventListener('click',async()=>{coRead();const c=CE;if(!c)return;const no=(q,m)=>{const e=$('dCo').querySelector(q);$('coErr').textContent=m;e.classList.add('bad');e.focus();e.scrollIntoView({block:'center'})},dg=v=>String(v).replace(/\D/g,'');$('coErr').textContent='';
   if(!c.n.trim())return no('#coN','상호를 적어 주세요');
   for(let i=0;i<c.t.length;i++){if(i&&!c.t[i].trim())continue;if(dg(c.t[i]).length<8)return no(`[data-ct="${i}"]`,`문의전화 ${slotN(i)}: 번호를 끝까지 적어 주세요`)}
   for(let i=0;i<c.a.length;i++){const v=c.a[i];if(i&&!acJoin(v))continue;const at=k=>`[data-ca=${k}][data-i="${i}"]`,l=`입금계좌 ${slotN(i)}: `;if(!v.b.trim())return no(at('b'),l+'은행을 적어 주세요');if(/\d/.test(v.b))return no(at('b'),l+'은행 칸에는 은행 이름만 적어 주세요');if(!/^[\d\s-]+$/.test(v.n.trim())||dg(v.n).length<6)return no(at('n'),l+'계좌번호를 숫자로 끝까지 적어 주세요');if(!v.h.trim())return no(at('h'),l+'예금주를 적어 주세요');}
-  const tels=[...new Set(c.t.map(v=>cleanTel(v)).filter(Boolean))],bk=bankSet(c.a.map(acJoin).join('\n')),w=coNow();$('coGo').disabled=true;const ok=await saveCo({name:c.n.trim(),tel:tels[0],tels,...bk});$('coGo').disabled=false;if(!ok){$('coErr').textContent='저장하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요';return}
+  const tels=[...new Set(c.t.map(v=>cleanTel(v)).filter(Boolean))],bk=bankSet(c.a.map(acJoin).join('\n')),w=coNow();$('coGo').disabled=true;c.sv=1;const ok=await saveCo({name:c.n.trim(),tel:tels[0],tels,...bk});c.sv=0;$('coGo').disabled=false;if(!ok){$('coErr').textContent='저장하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요';return}
   CE=null;$('dCo').close();fillSettings();bump();render();acSwap(w);if($('dTp').open)tpDraw();if(SP&&$('dSmsPick').open)drawSmsPick();toast('기본 정보를 저장했습니다. 이제 모든 문자에 들어갑니다.')});
 let coOK=false;
 function coGate(){if(!coOK||!db||!owner||!loaded||!coMiss()||document.querySelector('dialog[open]')||document.getElementById('sbGate'))return;coOpen(true)}
@@ -1863,7 +1869,7 @@ async function boot(){
       const b={};for(const x of snap.docs){const v=x.data();if(v&&v.col&&v.items){const t=b[v.col]||={};for(const[k,o]of Object.entries(v.items)){if(!o)continue;const id=o.id||k;t[id]=o.id?o:{...o,id}}}}
       for(const col of COLS){BUN[col]=b[col]||{};merge(col)}render();
     },()=>{});
-    db.doc('settings/company').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};coOK=!s.metadata?.fromCache;fillSettings();bump();render()},()=>{});
+    db.doc('settings/company').onSnapshot(s=>{S.settings=s.exists?{...s.data()}:{};coOK=!s.metadata?.fromCache;fillSettings();bump();render();coDone()},()=>{});
   }catch(e){mode='local';loaded=true;loadLocal();showBanner('저장소에 연결하지 못해 이 기기에만 임시 저장됩니다.');render()}
 }
 function setWho(){setSync();fillSettings();const t=(owner?'관리자':'직원')+(mode==='db'?' · 실시간 공유':' · 임시 저장');$('who').textContent=t;$('who2').textContent=t}
@@ -1977,7 +1983,7 @@ function route(){
   if($('dMore').open)$('dMore').close();
   scrollTo(0,backY);render();if(backY)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(route.v===v)scrollTo(0,backY)}));if(v==='calc')calc();
 }
-let rq=0;function render(){cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{draw();coGate()})}
+let rq=0;function render(){cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{draw();coGate();mqResume()})}
 const sameRefs=(a,b)=>{if(a===b)return true;if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true};
 const STC=new Map(),SPC=new Map();
 function states(){return cached('st:'+today(),()=>{const m={},pi=payIndex(),td=today();for(const L of Object.values(S.loans)){const ps=pi[L.id]||[],c=STC.get(L.id);if(c&&c.L===L&&c.td===td&&sameRefs(c.ps,ps))m[L.id]=c.st;else{const st=loanState(L,ps);STC.set(L.id,{L,td,ps,st});m[L.id]=st}}return m})}
@@ -2742,7 +2748,7 @@ function openReceipt(pid,all){const p0=S.payments[pid];if(!p0)return false;const
   MQ=null;$('dMsg').dataset.id=L.id||'';$('dMsg').dataset.kind='recv';$('msgQ').hidden=$('msgNext').hidden=true;$('dMsg').querySelector('h3').textContent='입금 확인 문자';msgLang({cid:L.customerId,k:'recv',n:c.name||'',a:+p.amount||0,d:p.date,r:s.bal,ko:$('msgT').value});msgSync();if(!$('dMsg').open)$('dMsg').showModal()}
 
 /* ---------- 안내문 ---------- */
-let MQ=null;
+let MQ=null;const SMSBT=$('msgSms').innerHTML;
 const SMS_TPL='[{상호}] {이름}님, 안녕하세요.\n{날짜}은 이자 납입일입니다.\n납입 금액: {금액}\n입금 계좌: {계좌}\n이미 입금하셨다면 감사합니다.';
 const smsOn=()=>S.settings.smsOn!==false,smsTime=()=>S.settings.smsTime||'12:00';
 const nightNow=(d=new Date())=>{const h=d.getHours();return h<8||h>=21};
@@ -2759,7 +2765,7 @@ function smsTargets(all){const td=today(),pre=+S.settings.smsPre||0,ds=[td];if(p
 const smsSent=x=>notesOf(x.c.id).some(n=>n.kind==='sms'&&locD(n.at)===today()&&!/입금 확인|확인서|거래내역|예정표/.test(n.text||'')&&x.Ls.some(L=>(n.text||'').includes(L.no)));
 function smsText(x){const co=S.settings,tpl=co.smsTpl||SMS_TPL,td=today();const when=x.D===td?`오늘(${md2(x.D)})`:md2(x.D);
   const v={상호:co.name,이름:x.c.name,날짜:when,금액:won(x.amt)+(x.over>0?` (밀린 ${won(x.over)} 포함)`:'')+(x.Ls.length>1?` (대출 ${x.Ls.length}건)`:''),대출번호:x.Ls.map(L=>L.no).join(', '),계좌:acct(),전화:telNow()};
-  return tpl.split('\n').filter(l=>{const k=l.match(/\{(계좌|전화)\}/g);return !k||k.some(w=>v[w.slice(1,-1)])}).map(l=>l.replace(/\{(상호|이름|날짜|금액|대출번호|계좌|전화)\}/g,(m,w)=>v[w]||'')).join('\n').replace(/^\[\]\s*/,'')+(b=>tpl.includes('{전화}')||telIn(tpl)?lkL(b):telEnd('','',b))(tpl.includes('{계좌}')?v.계좌:'')}
+  return tpl.split('\n').filter(l=>{const k=l.match(/\{(계좌|전화)\}/g);return !k||k.some(w=>v[w.slice(1,-1)])}).map(l=>l.replace(/\{(상호|이름|날짜|금액|대출번호|계좌|전화)\}/g,(m,w)=>v[w]||'')).join('\n').replace(/^\[\]\s*/,'')+(b=>tpl.includes('{전화}')||telIn(tpl)?lkL(b):telEnd('','',b))(tpl.includes('{계좌}')?lkA():'')}
 /* 연락 기록: 7일 7회 넘지 않게 */
 const isContact=x=>{const t=x.text||'';if(x.kind==='sms')return !/이자일 안내|입금 확인|확인서|거래내역|예정표/.test(t);if(x.kind==='call')return true;if(x.ch)return['전화','방문','문자·카톡'].includes(x.ch);return !x.kind&&!/^\[/.test(t)};
 const ct7=()=>cached('ct7:'+Math.floor(Date.now()/6e4),()=>{const t=Date.now()-7*864e5,m={};for(const x of Object.values(S.notes))if(x.at&&Date.parse(x.at)>t&&isContact(x))(m[x.customerId]||=[]).push(x);for(const k in m){const a=m[k].sort((a,b)=>a.at<b.at?-1:1),dr=new Set();
@@ -2777,12 +2783,14 @@ let acK={};
 /* 계좌&전화 복사 링크: 문자 글자는 눌러서 복사할 수 없으므로 우리 사이트의 복사 화면(/pay.html)을 붙임. 링크에는 업체의 무작위 번호(payId)와 몇 번째 계좌·전화인지만 있고, 실제 값은 서버(pay_card)가 기본 정보에서 읽음 */
 const payNew=()=>{const c='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(16));return[...r].map(x=>c[x&31]).join('')};
 const withPay=s=>s.payId||!db?s:{...s,payId:payNew()};
-const payU=a=>{const s=S.settings,i=banks().indexOf(a);return a&&s.payId&&i>=0&&i<6&&!s.lkOff?'https://jeonjupawn.co.kr/pay#'+s.payId+i+Math.max(0,telList().indexOf(telNow())):''};
+const payU=a=>{const s=S.settings,i=banks().indexOf(a);return a&&s.payId&&i>=0&&i<6?'https://jeonjupawn.co.kr/pay#'+s.payId+i+Math.max(0,telList().indexOf(telNow())):''};
 /* 문의전화는 늘 맨 아랫줄. 대표전화가 비어 있으면 덧붙일 말에 적어 둔 문의전화 줄을 씀 */
 const TELRE=/^\s*문의\s*(?:전화)?\s*[:：]?\s*(\+?\d[\d\s-]{6,})\s*$/;
 const telIn=t=>{for(const l of String(t||'').split('\n')){const m=TELRE.exec(l);if(m)return m[1].trim()}return''};
 /* 맨 아래 두 줄: 문의전화, 계좌&전화 복사하기 */
 const LKT='계좌&전화 복사하기: ',lkL=b=>{const u=payU(b);return u?'\n'+LKT+u:''};
+/* 연체 문구는 번호별 체크(copy)가, 나머지 문자는 설정의 체크(lkOff)가 링크를 넣고 뺌 */
+const lkA=()=>S.settings.lkOff?'':acct();
 const telEnd=(t,x,b)=>{const n=telNow()||telIn(x);return(n?t+'\n문의전화: '+n:t)+lkL(b)};
 /* 문의전화: tel=기본, tels=전부(기본+서브 1~5). 계좌(bank·banks)와 같은 방식 */
 let telK={};
@@ -2800,7 +2808,7 @@ async function logSms(L,what){logSms.id='';const c=S.customers[L.customerId];if(
 logSms.done=new Map();
 /* 잘못 누른 문자·복사: 기록을 지우고, 차례로 보내던 중이면 그 사람으로 돌아감 */
 let smsBk=null;const smsBack=nid=>{const q=MQ,i=MQ?.i;return nid?[['안 보냈어요',async()=>{smsBk=null;logSms.done.clear();const w=S.notes[nid]?del('notes',nid):0;if(q&&MQ===q&&$('dMsg').open){q.i=i;openMsg(q.ids[i])}toast('보낸 기록을 지웠습니다.');await w}]]:[]};
-document.addEventListener('visibilitychange',()=>{if(!smsBk)return;if(document.hidden){smsBk.go=1;return}if(!smsBk.go)return;const x=smsBk;smsBk=null;setTimeout(()=>{if(S.notes[x.id])toast(`${x.n}님께 보낸 것으로 적었습니다.`,x.a)},700)});
+document.addEventListener('visibilitychange',()=>{if(!smsBk)return;if(document.hidden){smsBk.go=1;return}if(!smsBk.go)return;const x=smsBk;smsBk=null;setTimeout(()=>{if(S.notes[x.id]){const nx=MQ&&$('dMsg').open&&MQ.i&&!MQ.sent&&S.customers[S.loans[MQ.ids[MQ.i]]?.customerId]?.name;toast(`${x.n}님께 보낸 것으로 적었습니다.`+(nx?` 이제 ${nx}님 차례입니다.`:''),x.a)}},700)});
 /* 이자일 안내: 고객마다 '이자 안내'와 '연체 안내' 중 하나를 체크해 차례로 보냄(사장님 요청 12-27) */
 let SP=null;
 const SPKEY=()=>(DEMO?'demo-sp-':'daebu-sp-')+today();
@@ -2814,9 +2822,9 @@ function openSmsQueue(){const xs=smsTargets(true);if(!xs.length){toast('오늘 �
 /* 연체 화면: 보낼 사람을 먼저 체크하고, 고른 사람만 차례로 */
 function openOverPick(){const xs=Q_OVER.map(id=>S.loans[id]).filter(Boolean).map(L=>{const c=S.customers[L.customerId]||{},o=ovLoans(c.id);return{L,c,Ls:o.length?o.map(x=>x[0]):[L],amt:0,over:0,D:today()}});if(!xs.length){toast('보낼 대상이 없습니다.');return}spOpen('over',xs)}
 /* 문구 1~5번(사장님 요청 12-27): 이름·"○○ 대출이 연체 중입니다"·문의전화는 항상, 나머지는 골라서 넣고 뺌 */
-const TP=[['days','며칠 연체인지','일수'],['amt','밀린 금액(이자)','금액'],['acct','입금계좌','계좌'],['end','부탁 말·끝인사','인사']];
-const TP0=[['days','acct','end'],['days','amt','acct','end'],['days'],['amt','acct'],[]];
-const tpls=()=>TP0.map((d,i)=>{const t=S.settings.tpls?.[i];return t&&Array.isArray(t.o)?{o:t.o,x:String(t.x||'')}:{o:d,x:''}});
+const TP=[['days','며칠 연체인지','일수'],['amt','밀린 금액(이자)','금액'],['acct','입금계좌','계좌'],['end','부탁 말·끝인사','인사'],['copy','계좌&amp;전화 복사하기 링크 (맨 아래)','복사']];
+const TP0=[['days','acct','end','copy'],['days','amt','acct','end','copy'],['days'],['amt','acct','copy'],[]];
+const tpls=()=>TP0.map((d,i)=>{const t=S.settings.tpls?.[i];return t&&Array.isArray(t.o)?{o:!t.v&&t.o.includes('acct')&&!S.settings.lkOff?[...t.o,'copy']:t.o,x:String(t.x||'')}:{o:d,x:''}});
 let tpK={};
 const tpDef=()=>{let v=S.settings.tplD;if(!owner)try{v=localStorage.getItem('daebu-tpl')??v}catch(e){}v=+v;return v>=0&&v<5?Math.floor(v):0};
 const tpI=id=>{const v=tpK[id];return v==null||v===''?tpDef():+v};
@@ -2826,7 +2834,7 @@ function ovText(name,ov,t,bank){const co=S.settings,h=k=>t.o.includes(k),ld=l=>l
   if(ov.length>1){L.push(`대출 ${ov.length}건이 연체 중입니다.`);for(const[l,y]of ov)L.push('- '+[ld(l),h('days')?`${y.overDays}일 연체`:'',h('amt')?won(y.overAmt):''].filter(Boolean).join(', '))}
   else L.push(`${ld(ov[0][0])}이 ${h('days')?ov[0][1].overDays+'일 ':''}연체 중입니다.`);
   if(h('amt'))L.push(`${ov.length>1?'밀린 금액 합계':'밀린 금액'}: ${won(sum)}`);{const x=t.x.split('\n').filter(l=>!TELRE.test(l)).join('\n').trim();if(x)L.push(x)}if(h('end'))L.push('확인 후 입금 부탁드립니다.');
-  if(h('acct')&&bank)L.push('입금계좌: '+bank);if(h('end'))L.push('이미 입금하셨다면 양해 부탁드립니다.');return telEnd(L.join('\n'),t.x,h('acct')?bank:'')}
+  if(h('acct')&&bank)L.push('입금계좌: '+bank);if(h('end'))L.push('이미 입금하셨다면 양해 부탁드립니다.');return telEnd(L.join('\n'),t.x,h('copy')?bank:'')}
 async function tpSet(v){v=+v;if(!owner){try{localStorage.setItem('daebu-tpl',v)}catch(e){}return}await saveCo({tplD:v})}
 async function saveCo(x){const o=S.settings,s={...withPay(o),...x,updatedAt:new Date().toISOString(),updatedBy:me};S.settings=s;try{if(db)await db.doc('settings/company').set(s);else saveLocal();return true}catch(e){S.settings=o;toast('저장하지 못했습니다. 인터넷을 확인해 주세요.');return false}}
 const NIGHT='밤 9시~아침 8시에는 보낼 수 없어요';
@@ -2836,7 +2844,7 @@ function drawSmsPick(){if(!SP)return;const ov=SP.m==='over',nm='이자 안내',v
   $('spL').innerHTML=on.map(x=>{const id=x.L.id,k=SP.k[id]||'',sent=smsSent(x),bt=(v,t,off)=>`<button type="button" class="${k===v?'on':''}" data-sp="${v}" data-id="${esc(id)}" aria-pressed="${k===v}"${off?' disabled':''}>${k===v?'✓ ':''}${t}</button>`;return`<li class="spR"><div class="main"><b>${esc(x.c.name||'')}</b>${sent?' <span class="tag ok">오늘 보냄</span>':''}<div class="sub num">${ov?'':won(x.amt)}${x.ovAll>0?` <span class="bad">${ov?`${x.ovD}일 연체 · `:'밀린 '}${won(x.ovAll)}${x.ovN>1?` (${x.ovN}건)`:''}</span>`:''}${!ov&&x.Ls.length>1?` · 대출 ${x.Ls.length}건`:''}</div>${x.nt?'<div class="note">휴대전화 번호 없음</div>':`<button type="button" class="lnk spOff" data-spoff="${esc(x.c.id)}">안내 빼기</button>`}</div><div class="seg spB${ov?' one':''}" role="group" aria-label="보낼 안내">${ov?'':bt('due',nm,x.nt)}${bt('over',ov?'보내기':'연체 안내',x.nt||!(x.ovAll>0))}</div>${k&&bk.length>1&&(k!=='over'||tpls()[tpI(id)].o.includes('acct'))?`<select class="spAc" data-spac="${esc(id)}" aria-label="입금계좌">${acOpts(bk,acK[id]||bk[0])}</select>`:''}${k==='over'?`<select class="spAc" data-sptp="${esc(id)}" aria-label="문구">${tpOpts(tpI(id))}</select>`:''}</li>`}).join('')+(off.length?`<li class="spOffH"><details${SP.offO?' open':''}><summary>안내 빼 둔 고객 ${off.length}명</summary>${off.map(x=>`<div class="spOffR"><span>${esc(x.c.name||'')}</span><button type="button" class="sm" data-spon="${esc(x.c.id)}">다시 넣기</button></div>`).join('')}</details></li>`:'');
   const all=k=>{const a=on.filter(x=>!x.nt&&(k==='due'||x.ovAll>0));return a.length&&a.every(x=>SP.k[x.L.id]===k)};
   $('spAllDue').textContent=all('due')?'모두 풀기':`모두 ${nm}`;$('spAllOver').textContent=all('over')?'모두 풀기':ov?'모두 선택':'밀린 고객은 연체 안내';$('spAllDue').hidden=ov;$('spTpW').hidden=!on.some(x=>x.ovAll>0);$('spTp').innerHTML=tpOpts(tpDef());$('spTpE').hidden=!owner;$('spAllOver').hidden=!on.some(x=>x.ovAll>0&&!x.nt);
-  $('spGo').textContent=night?NIGHT:n?`${n}명에게 보내기 시작`:'고른 사람이 없습니다';$('spGo').disabled=night||!n;$('spNight').hidden=!night||!n;spSave()}
+  $('spGo').textContent=night?NIGHT:n?n>1?`${n}명 차례로 보내기`:'보내기':'고른 사람이 없습니다';$('spGo').disabled=night||!n;$('spNight').hidden=!night||!n;$('spHow').hidden=PCM||night||n<2;spSave()}
 $('spL').addEventListener('click',async e=>{const b=e.target.closest('[data-sp]');if(b&&!b.disabled&&SP){const id=b.dataset.id;SP.k[id]=SP.k[id]===b.dataset.sp?'':b.dataset.sp;return drawSmsPick()}
   const f=e.target.closest('[data-spoff],[data-spon]');if(!f||!SP)return;const cid=f.dataset.spoff||f.dataset.spon,c=S.customers[cid];if(!c)return;await spSet(cid,!!f.dataset.spoff);
   if(f.dataset.spoff)toast(`${c.name}님은 앞으로 안내 문자에서 빠집니다.`,[['되돌리기',()=>spSet(cid,false)]])});
@@ -2845,14 +2853,14 @@ $('spL').addEventListener('toggle',e=>{if(SP&&e.target.tagName==='DETAILS')SP.of
 $('spL').addEventListener('change',e=>{const o=e.target.closest('[data-spac]');if(o)acK[o.dataset.spac]=o.value;const t=e.target.closest('[data-sptp]');if(t){tpK[t.dataset.sptp]=t.value;drawSmsPick()}});
 $('spTp').addEventListener('change',async()=>{const v=+$('spTp').value;const w=tpSet(v);drawSmsPick();await w;toast(`연체 안내 기본 문구를 ${v+1}번으로 바꿨습니다.`)});
 let TE=null;
-function tpOpen(){TE={i:tpDef(),t:tpls().map(t=>({o:[...t.o],x:t.x}))};$('tpLk').checked=!S.settings.lkOff;$('tpLkW').hidden=!S.settings.payId;tpDraw();$('dTp').showModal()}
+function tpOpen(){TE={i:tpDef(),t:tpls().map(t=>({o:[...t.o],x:t.x}))};tpDraw();$('dTp').showModal()}
 function tpDraw(){const t=TE.t[TE.i];$('tpN').innerHTML=TE.t.map((_,i)=>`<button type="button" class="${i===TE.i?'on':''}" data-tpn="${i}" aria-pressed="${i===TE.i}">${i+1}번</button>`).join('');$('tpO').innerHTML=TP.map(([k,l])=>`<label class="tpC"><input type="checkbox" data-tpo="${k}"${t.o.includes(k)?' checked':''}> ${l}</label>`).join('');$('tpX').value=t.x;tpPrev()}
-function tpPrev(){const d=addDays(today(),-46),y={overDays:15,overAmt:200000};const o=S.settings;let t;S.settings={...o,lkOff:!$('tpLk').checked};try{t=ovText('홍길동',[[{start:d},y]],TE.t[TE.i],banks()[0]||'(입금계좌를 적어 주세요)')}finally{S.settings=o}$('tpP').innerHTML=esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/(문의전화: )(\+?\d[\d\s-]{6,}\d)/,(m,a,n)=>`${a}<a href="tel:${n.replace(/[^\d+]/g,'')}">${n}</a>`)}
+function tpPrev(){const d=addDays(today(),-46),y={overDays:15,overAmt:200000};const t=ovText('홍길동',[[{start:d},y]],TE.t[TE.i],banks()[0]||'(입금계좌를 적어 주세요)');$('tpP').innerHTML=esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/(문의전화: )(\+?\d[\d\s-]{6,}\d)/,(m,a,n)=>`${a}<a href="tel:${n.replace(/[^\d+]/g,'')}">${n}</a>`)}
 $('spTpE').addEventListener('click',tpOpen);
 $('tpN').addEventListener('click',e=>{const b=e.target.closest('[data-tpn]');if(b){TE.i=+b.dataset.tpn;tpDraw()}});
 $('tpO').addEventListener('change',()=>{TE.t[TE.i].o=[...$('tpO').querySelectorAll('input:checked')].map(x=>x.dataset.tpo);tpPrev()});
-$('tpX').addEventListener('input',()=>{TE.t[TE.i].x=$('tpX').value;tpPrev()});$('tpCo').addEventListener('click',()=>coOpen());$('tpLk').addEventListener('change',tpPrev);
-$('tpGo').addEventListener('click',async()=>{$('tpGo').disabled=true;const i=TE.i,ok=await saveCo({tpls:S.settings.tel?TE.t.map(t=>({o:t.o,x:t.x.split('\n').filter(l=>!TELRE.test(l)).join('\n').trim()})):TE.t,tplD:i,lkOff:!$('tpLk').checked});if(ok)fillSettings();$('tpGo').disabled=false;if(!ok)return;$('dTp').close();if(SP&&$('dSmsPick').open)drawSmsPick();toast(`문구를 저장했습니다. 기본은 ${i+1}번입니다.`)});
+$('tpX').addEventListener('input',()=>{TE.t[TE.i].x=$('tpX').value;tpPrev()});$('tpCo').addEventListener('click',()=>coOpen());
+$('tpGo').addEventListener('click',async()=>{$('tpGo').disabled=true;const i=TE.i,ok=await saveCo({tpls:TE.t.map(t=>({v:1,o:t.o,x:S.settings.tel?t.x.split('\n').filter(l=>!TELRE.test(l)).join('\n').trim():t.x})),tplD:i});if(ok)fillSettings();$('tpGo').disabled=false;if(!ok)return;$('dTp').close();if(SP&&$('dSmsPick').open)drawSmsPick();toast(`문구를 저장했습니다. 기본은 ${i+1}번입니다.`)});
 const spAll=k=>{if(!SP)return;const a=SP.xs.filter(x=>!x.c.smsOff&&!x.nt&&(k==='due'||x.ovAll>0)),un=a.every(x=>SP.k[x.L.id]===k);for(const x of a)SP.k[x.L.id]=un?'':k;drawSmsPick()};
 $('spAllDue').addEventListener('click',()=>spAll('due'));$('spAllOver').addEventListener('click',()=>spAll('over'));
 $('spGo').addEventListener('click',()=>{if(!SP)return;if(nightNow())return drawSmsPick();const xs=SP.xs.filter(x=>SP.k[x.L.id]);if(!xs.length)return;const k=Object.fromEntries(xs.map(x=>[x.L.id,SP.k[x.L.id]]));SP=null;$('dSmsPick').close();MQ={ids:xs.map(x=>x.L.id),i:0,kind:'due',sk:false,k,map:Object.fromEntries(xs.map(x=>[x.L.id,x]))};openMsg(MQ.ids[0])});
@@ -2932,13 +2940,24 @@ $('spXls').addEventListener('click',async()=>{if(!SP)return;const sp=SP,xs=sp.xs
   if(!rows.length)return toast(nightNow()?'지금은 밤 9시~아침 8시라 보내면 안 됩니다. 아침 8시 이후에 받으세요.':'보낼 수 있는 사람이 없습니다.');
   try{await loadXLSX();const w=XLSX.utils.json_to_sheet(rows);w['!cols']=[{wch:16},{wch:12},{wch:70}];const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,w,'문자');XLSX.writeFile(b,`문자보내기_${today()}.xlsx`)}catch(e){return toast('엑셀을 만들지 못했습니다. 인터넷을 확인해 주세요.')}
   toast(`${rows.length}명을 엑셀로 받았습니다.${no.length?` ${no.length}명은 뺐습니다(${no.slice(0,3).join(', ')}${no.length>3?' 등':''}).`:''} 사이트에서 보낸 다음 눌러 주세요.`,[['모두 보냈어요',async()=>{for(const[L,w]of did)await logSms(L,w);if(SP&&$('dSmsPick').open)drawSmsPick();toast(`${did.length}명을 보낸 것으로 적었습니다.`)}]])});
+/* 차례로 보내는 중인 순서를 이 기기에 남김: 문자 앱에 다녀오는 사이 폰이 장부를 새로 열어도 다음 사람부터 이어짐 */
+const MQKEY=DEMO?'demo-mq':'daebu-mq';
+const mqSave=()=>{try{if(MQ&&MQ.ids.length>1)localStorage.setItem(MQKEY,JSON.stringify({ids:MQ.ids,i:MQ.i,kind:MQ.kind||'',sk:!!MQ.sk,k:MQ.k||null,sent:!!MQ.sent,ac:acK,tl:telK,tp:tpK,at:Date.now(),d:today(),me}));else localStorage.removeItem(MQKEY)}catch(e){}};
+let mqTried=false;
+function mqResume(){if(mqTried||!loaded||mode==='db'&&!coOK||document.getElementById('sbGate')||document.querySelector('dialog[open]'))return;mqTried=true;let o=null;try{o=JSON.parse(localStorage.getItem(MQKEY)||'null');localStorage.removeItem(MQKEY)}catch(e){}
+  if(!o||o.d!==today()||o.me!==me||Date.now()-o.at>36e5||nightNow()||!Array.isArray(o.ids))return;const map={};
+  if(o.kind==='due'){for(const x of smsTargets(true))map[x.L.id]=x;for(const id of o.ids)if(!map[id]&&o.k?.[id]==='over'&&S.loans[id]){const L=S.loans[id],c=S.customers[L.customerId]||{},a=ovLoans(c.id);if(a.length)map[id]={L,c,Ls:a.map(x=>x[0]),amt:0,over:0,D:today()}}}
+  let i=o.i+(o.sent?1:0);const okId=id=>S.loans[id]&&!S.loans[id].closedAt&&(o.kind!=='due'||map[id]);while(i<o.ids.length&&!okId(o.ids[i]))i++;if(i>=o.ids.length)return;
+  acK=o.ac||{};telK=o.tl||{};tpK=o.tp||{};MQ={ids:o.ids,i,kind:o.kind||undefined,sk:o.sk,k:o.k||undefined,map};openMsg(o.ids[i]);toast(`보내던 문자를 이어서 합니다. ${o.ids.length-i}명 남았습니다.`)}
 function msgBtn(){const q=!!MQ,s=q&&!$('msgSms').hidden&&!MQ.sent;$('msgSms').classList.toggle('pri',s);$('msgNext').classList.toggle('pri',!s);if(q){const last=!MQ.ids.slice(MQ.i+1).some(id=>S.loans[id]&&!(MQ.sk&&qSent(id)));$('msgNext').textContent=s?'건너뛰기':last?'끝내기':'다음 사람'}}
 document.addEventListener('visibilitychange',()=>{if(!MQ)return;if(document.hidden){if(MQ.go===1)MQ.go=2;return}if(MQ.go===2){MQ.go=0;const q=MQ,i=MQ.i;setTimeout(()=>{if(MQ===q&&MQ.i===i&&$('dMsg').open)$('msgNext').click()},500)}});
+/* 어떤 폰은 문자 창이 위에 겹쳐 떠서 '가려짐' 신호가 없음: 3초 넘게 다른 곳에 있다 오면 돌아온 것으로 봄 */
+{let t=0;addEventListener('blur',()=>{t=MQ&&MQ.go===1?Date.now():0});addEventListener('focus',()=>{const w=t;t=0;if(!w||Date.now()-w<3000||!MQ||MQ.go!==1||document.hidden)return;MQ.go=0;const q=MQ,i=MQ.i;setTimeout(()=>{if(MQ===q&&MQ.i===i&&$('dMsg').open)$('msgNext').click()},500)})}
 $('msgPrev').addEventListener('click',()=>{if(!MQ)return;let i=MQ.i-1;while(i>=0&&!S.loans[MQ.ids[i]])i--;if(i<0)return;MQ.i=i;openMsg(MQ.ids[i])});
-$('msgSms').addEventListener('click',e=>{msgSync();if($('msgSms').hidden){e.preventDefault();return} /* 창을 열어 둔 사이 밤 9시가 됐거나 7회를 채움 */if(PCM)e.preventDefault();if(MQ){MQ.go=PCM?0:1;MQ.sent=1;setTimeout(msgBtn,300);if(PCM){const q=MQ,i=MQ.i;setTimeout(()=>{if(MQ===q&&MQ.i===i&&$('dMsg').open)$('msgNext').click()},700)}}const L=S.loans[MQ?MQ.ids[MQ.i]:$('dMsg').dataset.id];if(L)logSms(L,MQ&&mqDue(MQ.ids[MQ.i])?'이자일 안내':$('dMsg').querySelector('h3').textContent);if(L&&logSms.id){const a=smsBack(logSms.id);smsBk={id:logSms.id,n:custName(L.customerId),a};toast('보낸 것으로 적었습니다.',a)}});
+$('msgSms').addEventListener('click',e=>{msgSync();if($('msgSms').hidden){e.preventDefault();return} /* 창을 열어 둔 사이 밤 9시가 됐거나 7회를 채움 */if(PCM)e.preventDefault();if(MQ){MQ.go=PCM?0:1;MQ.sent=1;mqSave();setTimeout(msgBtn,300);if(PCM){const q=MQ,i=MQ.i;setTimeout(()=>{if(MQ===q&&MQ.i===i&&$('dMsg').open)$('msgNext').click()},700)}}const L=S.loans[MQ?MQ.ids[MQ.i]:$('dMsg').dataset.id];if(L)logSms(L,MQ&&mqDue(MQ.ids[MQ.i])?'이자일 안내':$('dMsg').querySelector('h3').textContent);if(L&&logSms.id){const a=smsBack(logSms.id);smsBk={id:logSms.id,n:custName(L.customerId),a};toast('보낸 것으로 적었습니다.',a)}});
 $('msgNext').addEventListener('click',()=>{if(!MQ)return;MQ.i++;while(MQ.i<MQ.ids.length&&(!S.loans[MQ.ids[MQ.i]]||MQ.sk&&qSent(MQ.ids[MQ.i])))MQ.i++;if(MQ.i>=MQ.ids.length){const n=MQ.ids.length;MQ=null;$('dMsg').close();toast(`${n}명 안내를 모두 넘겼습니다.`);return}openMsg(MQ.ids[MQ.i])});
 $('msgTp').addEventListener('change',()=>{const id=acId();tpK[id]=$('msgTp').value;openMsg(id)});
-$('dMsg').addEventListener('close',()=>{acK={};telK={};tpK={};delete $('msgTo').dataset.k;MQ=null;MX=null;$('msgTn').value='';$('msgDep').hidden=true});
+$('dMsg').addEventListener('close',()=>{acK={};telK={};tpK={};delete $('msgTo').dataset.k;MQ=null;mqSave();MX=null;$('msgTn').value='';$('msgDep').hidden=true});
 function openMsg(id){
   const L=S.loans[id];if(!L)return;$('dMsg').dataset.id=id;$('dMsg').querySelector('h3').textContent='안내문';const s=loanState(L),c=S.customers[L.customerId]||{},co=S.settings;
   const head=co.name?`[${co.name}] `:'',tail=acct()?`\n입금계좌: ${acct()}`:'';
@@ -2948,8 +2967,8 @@ function openMsg(id){
   /* 사장님 규칙(12-27): 손님은 대출번호를 모르므로 대출일로 적음. 넣고 뺄 것은 문구 번호가 정함 */
   const ld=x=>x.start?`${x.start} 대출`:'대출',tp=tpls()[tpI(id)];
   if(isOv)t=ovText(c.name||'',ovL,tp,acct());
-  else if(s.next&&s.next.un>0)t=`${head}${c.name}님, 안녕하세요.\n${+s.next.due.slice(5,7)}월 ${+s.next.due.slice(8)}일 납입 예정 금액 ${won(s.next.un)}${s.owe>0?`(지난번 모자란 ${won(s.owe)} 포함)`:''} 안내드립니다.${tail}\n감사합니다.${telEnd('','',acct())}`;
-  else t=`${head}${c.name}님, 안녕하세요.\n${ld(L)}의 현재 잔액은 ${won(s.bal)}입니다.${tail}${telEnd('','',acct())}`;
+  else if(s.next&&s.next.un>0)t=`${head}${c.name}님, 안녕하세요.\n${+s.next.due.slice(5,7)}월 ${+s.next.due.slice(8)}일 납입 예정 금액 ${won(s.next.un)}${s.owe>0?`(지난번 모자란 ${won(s.owe)} 포함)`:''} 안내드립니다.${tail}\n감사합니다.${telEnd('','',lkA())}`;
+  else t=`${head}${c.name}님, 안녕하세요.\n${ld(L)}의 현재 잔액은 ${won(s.bal)}입니다.${tail}${telEnd('','',lkA())}`;
   if(MQ&&MQ.kind==='due'&&MQ.map[id]&&!mqOver(id))t=smsText(MQ.map[id]);
   const due1=MQ&&MQ.kind==='due'&&!mqOver(id)&&MQ.map[id],k1=due1?'due':isOv?'over':s.next&&s.next.un>0?'due':'';let pre='';
   
@@ -2957,11 +2976,11 @@ function openMsg(id){
   $('msgT').value=pre+t;$('dMsg').dataset.kind='';msgLang(k1?{cid:c.id,k:k1,n:c.name||'',a:due1?due1.amt:isOv?ovA:s.next.un,d:due1?due1.D:s.next?.due||'',w:L.method==='free'?'':'납입 금액',o:due1?0:ovD,os:due1?[]:ovL.map(([x,y])=>[x.start||'',y.overDays||0]),tp:isOv&&!due1?tp:null,ko:t,pre}:null);
   $('msgQ').hidden=$('msgNext').hidden=!MQ;
   $('dMsg').querySelector('h3').textContent=MQ&&MQ.kind==='due'?(mqOver(id)?'연체 안내':'이자일 안내 문자'):'안내문';
-  if(MQ){$('msgQN').textContent=`${MQ.i+1} / ${MQ.ids.length}  ${c.name||''}`;const n7=smsCount(c.id);$('msgQW').textContent=(c.tel?' · '+c.tel:' · 연락처 없음')+(qSent(id)?' · 오늘 보냄':'')+(n7?` · 최근 7일 ${n7}회 연락`:'');$('msgPrev').hidden=!MQ.i;MQ.go=0;MQ.sent=0;msgBtn()}else $('msgPrev').hidden=true
+  if(MQ){$('msgQN').textContent=`${MQ.i+1} / ${MQ.ids.length}  ${c.name||''}`;const n7=smsCount(c.id);$('msgQW').textContent=(c.tel?' · '+c.tel:' · 연락처 없음')+(qSent(id)?' · 오늘 보냄':'')+(n7?` · 최근 7일 ${n7}회 연락`:'');$('msgPrev').hidden=!MQ.i;MQ.go=0;MQ.sent=0;msgBtn();mqSave()}else $('msgPrev').hidden=true;if(!PCM)$('msgSms').innerHTML=MQ&&MQ.ids.length>1?`<span class="smsWho">${esc(c.name||'')}님께&nbsp;</span>보내기`:SMSBT
   msgSync();if(!MSGB){if(!$('dMsg').open)$('dMsg').showModal();growT($('msgT'))}}
 $('oQueue').addEventListener('click',openOverPick);
 $('smsCard').addEventListener('click',openSmsQueue);
-$('msgCopy').addEventListener('click',async()=>{logSms.id='';{const L=S.loans[MQ?MQ.ids[MQ.i]:$('dMsg').dataset.id];if(L)logSms(L,MQ&&mqDue(MQ.ids[MQ.i])?'이자일 안내':$('dMsg').querySelector('h3').textContent);if(MQ){MQ.sent=1;msgBtn()}}const bk=smsBack(logSms.id);try{await navigator.clipboard.writeText($('msgT').value);toast('복사했습니다. 문자나 카톡에 붙여 넣으세요.'+(bk.length?' 보낸 것으로 적었습니다.':''),bk)}catch(e){$('msgT').select();toast('글이 선택됐습니다. 길게 눌러 복사하세요.')}});
+$('msgCopy').addEventListener('click',async()=>{logSms.id='';{const L=S.loans[MQ?MQ.ids[MQ.i]:$('dMsg').dataset.id];if(L)logSms(L,MQ&&mqDue(MQ.ids[MQ.i])?'이자일 안내':$('dMsg').querySelector('h3').textContent);if(MQ){MQ.sent=1;mqSave();msgBtn()}}const bk=smsBack(logSms.id);try{await navigator.clipboard.writeText($('msgT').value);toast('복사했습니다. 문자나 카톡에 붙여 넣으세요.'+(bk.length?' 보낸 것으로 적었습니다.':''),bk)}catch(e){$('msgT').select();toast('글이 선택됐습니다. 길게 눌러 복사하세요.')}});
 
 /* ---------- 매도·재고 ---------- */
 const syr=x=>x.sheet||((x.sellDate||x.loanDate||'').slice(0,4))||'기타';
@@ -3117,19 +3136,19 @@ addEventListener('keydown',e=>{if(e.key==='/'&&!e.target.matches('input,textarea
 
 /* ---------- 설정 ---------- */
 const canX=()=>owner||!!S.settings.staffX;
-const SETF=['sStaffX','sAddr','sCFees','sCEarly','sCAccel','sCOrder','sCCert','sVault','sGold','sOwner','sReg','sRate','sORate','sKinds','sCols','sSales','sSmsOn','sSmsT','sSmsPre','sSmsTpl'];
+const SETF=['sStaffX','sAddr','sCFees','sCEarly','sCAccel','sCOrder','sCCert','sVault','sGold','sOwner','sReg','sRate','sORate','sKinds','sCols','sSales','sSmsOn','sSmsT','sSmsPre','sSmsTpl','sLk'];
 for(const i of SETF)for(const t of['input','change'])$(i).addEventListener(t,()=>{$(i).dataset.d=1});
 function fillSettings(){const k=SETF.map($).filter(e=>e.dataset.d).map(e=>[e,e.type==='checkbox'?'checked':'value']).map(([e,p])=>[e,p,e[p]]);fillSet0();for(const[e,p,v]of k)if(e[p]!==v)e[p]=v}
 function fillSet0(){const s=S.settings;$('sStaffX').checked=!!s.staffX;$('sStaffX').disabled=!owner;$('xBar').hidden=!canX();$('xNo').hidden=canX();for(const[k,i]of[['owner','sOwner'],['reg','sReg'],['rate','sRate'],['orate','sORate'],['addr','sAddr'],['cFees','sCFees'],['cEarly','sCEarly'],['cAccel','sCAccel'],['cOrder','sCOrder'],['cCert','sCCert']])if(document.activeElement!==$(i))$(i).value=s[k]??'';$('coEd').hidden=!owner;$('coSum').innerHTML=[['상호',s.name?[s.name]:[]],['문의전화',telList()],['입금계좌',banks()]].map(([k,a])=>`<div class="coR"><span>${k}</span><div>${a.length?a.map((v,i)=>`<div>${a.length>1?`<small>${slotN(i)}</small> `:''}${esc(v)}</div>`).join(''):'<span class="bad">아직 안 적음</span>'}</div></div>`).join('');if(document.activeElement!==$('sGold'))$('sGold').value=s.goldDon?Number(s.goldDon).toLocaleString('ko-KR'):'';
   for(const[k,i]of[['kinds','sKinds'],['cols','sCols']])if(document.activeElement!==$(i))$(i).value=s[k]??'';$('sSales').checked=useSales();$('sVault').checked=useVault();$('loBoxW').hidden=!useVault();
-  if(document.activeElement!==$('sSmsTpl'))$('sSmsTpl').value=s.smsTpl||SMS_TPL;$('sSmsOn').checked=s.smsOn!==false;if(document.activeElement!==$('sSmsT'))$('sSmsT').value=s.smsTime||'12:00';$('sSmsPre').value=String(s.smsPre||0);
-  for(const i of['sAddr','sCFees','sCEarly','sCAccel','sCOrder','sCCert','sVault','sGold','sOwner','sReg','sRate','sORate','sSave','restore','sKinds','sCols','sSales','sSmsOn','sSmsT','sSmsPre','sSmsTpl'])$(i).disabled=!owner;
+  if(document.activeElement!==$('sSmsTpl'))$('sSmsTpl').value=s.smsTpl||SMS_TPL;$('sLk').checked=!s.lkOff;$('sSmsOn').checked=s.smsOn!==false;if(document.activeElement!==$('sSmsT'))$('sSmsT').value=s.smsTime||'12:00';$('sSmsPre').value=String(s.smsPre||0);
+  for(const i of['sAddr','sCFees','sCEarly','sCAccel','sCOrder','sCCert','sVault','sGold','sOwner','sReg','sRate','sORate','sSave','restore','sKinds','sCols','sSales','sSmsOn','sSmsT','sSmsPre','sSmsTpl','sLk'])$(i).disabled=!owner;
   for(const b of document.querySelectorAll('[data-preset]'))b.disabled=!owner;
   {const ks=kindList(),cur=$('loK').value;$('loK').innerHTML=ks.map(k=>`<option value="${esc(k)}">${esc(kindLabel(k))}</option>`).join('');if(ks.includes(cur))$('loK').value=cur;
    const lc=$('lk').value;$('lk').innerHTML='<option value="">모든 종류</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(kindLabel(k))}</option>`).join('');$('lk').value=ks.includes(lc)?lc:'';
    $('colList').innerHTML=colsList().map(c=>`<option>${esc(c)}</option>`).join('');
    for(const a of document.querySelectorAll('a[href="#sales"]'))a.hidden=!useSales()}if(!$('cR').dataset.touched&&document.activeElement!==$('cR')){$('cR').value=defRate();if(!$('v-calc').hidden)calc()}$('coName').textContent=s.name||'대부 관리'}
-$('sSave').addEventListener('click',async()=>{if(SETF.includes(document.activeElement?.id))document.activeElement.blur();fillSettings();{const r=+$('sRate').value,o=$('sSave');if(r>100&&r!==+S.settings.rate&&o.dataset.odd!==String(r)){o.dataset.odd=r;toast(`기본 금리가 연 ${r}%입니다. 맞으면 한 번 더 누르세요.`);$('sRate').focus();return}delete o.dataset.odd}const s={...withPay(S.settings),staffX:$('sStaffX').checked,smsOn:$('sSmsOn').checked,smsTime:$('sSmsT').value||'12:00',smsPre:+$('sSmsPre').value||0,smsTpl:(t=>t===SMS_TPL?'':t)($('sSmsTpl').value.replace(/\{\s*([^{}]*?)\s*\}/g,'{$1}').trim()),kinds:$('sKinds').value.trim(),cols:$('sCols').value.trim(),useSales:$('sSales').checked,useVault:$('sVault').checked,owner:$('sOwner').value.trim(),reg:$('sReg').value.trim(),rate:$('sRate').value===''?'':+$('sRate').value,orate:$('sORate').value===''?'':Math.max(0,+$('sORate').value||0),goldDon:numv($('sGold').value)||'',addr:$('sAddr').value.trim(),cFees:$('sCFees').value.trim(),cEarly:$('sCEarly').value.trim(),cAccel:$('sCAccel').value.trim(),cOrder:$('sCOrder').value.trim(),cCert:$('sCCert').value.trim(),updatedAt:new Date().toISOString(),updatedBy:me};S.settings=s;const dk=SETF.filter(i=>$(i).dataset.d);for(const i of dk)delete $(i).dataset.d;
+$('sSave').addEventListener('click',async()=>{if(SETF.includes(document.activeElement?.id))document.activeElement.blur();fillSettings();{const r=+$('sRate').value,o=$('sSave');if(r>100&&r!==+S.settings.rate&&o.dataset.odd!==String(r)){o.dataset.odd=r;toast(`기본 금리가 연 ${r}%입니다. 맞으면 한 번 더 누르세요.`);$('sRate').focus();return}delete o.dataset.odd}const s={...withPay(S.settings),staffX:$('sStaffX').checked,smsOn:$('sSmsOn').checked,lkOff:!$('sLk').checked,smsTime:$('sSmsT').value||'12:00',smsPre:+$('sSmsPre').value||0,smsTpl:(t=>t===SMS_TPL?'':t)($('sSmsTpl').value.replace(/\{\s*([^{}]*?)\s*\}/g,'{$1}').trim()),kinds:$('sKinds').value.trim(),cols:$('sCols').value.trim(),useSales:$('sSales').checked,useVault:$('sVault').checked,owner:$('sOwner').value.trim(),reg:$('sReg').value.trim(),rate:$('sRate').value===''?'':+$('sRate').value,orate:$('sORate').value===''?'':Math.max(0,+$('sORate').value||0),goldDon:numv($('sGold').value)||'',addr:$('sAddr').value.trim(),cFees:$('sCFees').value.trim(),cEarly:$('sCEarly').value.trim(),cAccel:$('sCAccel').value.trim(),cOrder:$('sCOrder').value.trim(),cCert:$('sCCert').value.trim(),updatedAt:new Date().toISOString(),updatedBy:me};S.settings=s;const dk=SETF.filter(i=>$(i).dataset.d);for(const i of dk)delete $(i).dataset.d;
   try{if(db)await db.doc('settings/company').set(s);else saveLocal();{const x=[...new Set((s.smsTpl||'').match(/\{[^{}]*\}/g)||[])].filter(w=>!/^\{(상호|이름|날짜|금액|대출번호|계좌|전화)\}$/.test(w));$('sMsg').textContent='저장했습니다.'+(x.length?` 안내 문자의 ${x.join(' ')}은(는) 바꿔 넣는 말이 아니라 그대로 나갑니다. 고쳐 주세요.`:'')}fillSettings();bump();render()}catch(e){for(const i of dk)$(i).dataset.d=1;$('sMsg').textContent='저장하지 못했습니다.'}});
 
 /* ---------- 내보내기 ---------- */
@@ -3963,7 +3982,7 @@ $('k6m').onclick=()=>{const v=$('k6').classList.toggle('all');$('k6m').textConte
 function showDemo(){showBanner('연습용 장부입니다. 이름과 금액은 모두 가상이고 이 기기에만 남습니다. ');const b=$('banner');for(const[t,f]of[['처음 상태로',()=>{try{localStorage.removeItem(LSK)}catch(e){}location.reload()}],['로그인으로',()=>location.assign(location.pathname)]]){const x=document.createElement('button');x.type='button';x.className='sm';x.style.cssText='margin:4px 6px 0 0;min-height:34px';x.textContent=t;x.onclick=f;b.append(x)}}
 
 /* ---------- 켜 둔 채로 날짜가 바뀌거나 새 버전이 올라왔을 때 ---------- */
-let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-27.9',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
+let lastDay=today(),verAt=Date.now(),verNew=false;const APPV='2026-12-27.11',verOf=t=>(/APPV='([^']+)'/.exec(t)?.[1]||'')+(/adapter\.js\?v=(\d+)/.exec(t)?.[1]||''),VER0=APPV+(/v=(\d+)/.exec(document.querySelector('script[src^="adapter.js"]')?.src||'')?.[1]||'');
 /* 적던 창을 열어 둔 채 자정이 지나면 오늘 날짜로 채워 둔 칸만 새 날짜로 옮기고 알려 줌. 달력도 새 오늘로 */
 function dayMove(o){const t=today();if(calDay===o||$('v-cal').hidden)calM=calDay='';if($('dQuick').open&&QK){if(QK.d===o)QK.d=t;drawQuick()}
   for(const[d,i,n,ok]of[['dLoan','loD','대출일',!editLoan],['dPay','paD','입금일',!editPay&&!payDep],['dExp','exD','지출 날짜',!editExp]]){const e=$(i);if(!$(d).open||!ok||e.value!==o)continue;const set=v=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};set(t);toast(`날짜가 바뀌어 ${jo(n,'을','를')} ${md2(t)}로 바꿨습니다.`,[[md2(o)+'로 두기',()=>{if($(d).open)set(o)}]])}}
