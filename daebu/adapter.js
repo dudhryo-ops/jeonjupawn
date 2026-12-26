@@ -18,6 +18,7 @@
   const cache = {};            // col -> { id: {data, at} }
   const listeners = [];        // {col, id|null, cb, err}
   const dirty = new Set(); let flushT = 0;
+  let signedOut = false;       // 로그인이 끝남(서버가 거절해도 못 보낸 입력은 남김)
   let loadedOnce = false, loading = null, evDuringLoad = null;
 
   /* ---------- 화면 (로그인·가입·대기) ---------- */
@@ -55,6 +56,7 @@
   function ensureStyle() { if (document.getElementById('sbCss')) return; const s = document.createElement('style'); s.id = 'sbCss'; s.textContent = css; document.head.append(s) }
   function gate(html) {
     ensureStyle();
+    if (started) try { for (const d of document.querySelectorAll('dialog[open]')) d.close() } catch (e) {} // 열린 창은 맨 위에 그려져 안내를 가림
     let g = document.getElementById('sbGate');
     if (!g) { g = document.createElement('div'); g.id = 'sbGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); (document.body || document.documentElement).append(g) }
     g.innerHTML = `<div class="box">${html}</div>`;
@@ -77,6 +79,7 @@
       if (/[!@#$%^&*]{3,}|symbol|special/i.test(m)) need.push('특수문자(!@# 등)');
       return `비밀번호가 규칙에 맞지 않아요. ${n ? n + '자 이상' : '10자 이상'}${need.length ? ', ' + need.join('·') + '를 모두 넣어' : ', 영문과 숫자를 섞어'} 주세요.`;
     }
+    if (/same_password|different from the old/i.test(m + c)) return '지금 쓰는 비밀번호와 다르게 정해 주세요.';
     if (/email.*not.*confirm/i.test(m + c)) return '가입 확인 메일의 링크를 먼저 눌러 주세요.';
     if (/rate.?limit|too many|429/i.test(m + c)) return '잠시 뒤에 다시 해 주세요.';
     if (/invalid.*email|email_address_invalid/i.test(m + c)) return '이메일 주소를 다시 확인해 주세요.';
@@ -148,14 +151,22 @@
     g.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit() }));
   }
 
+  /* 메일 링크로 왔을 때: 2단계 인증을 쓰는 계정은 6자리 번호까지 확인해야 서버가 비밀번호를 바꿔 줌 */
+  async function recover() {
+    try { const { ok } = await verifiedFactor(); if (ok) await showMfaCode(ok, 'pw'); else showNewPassword() } catch (e) { showFatal(koErr(e)) }
+  }
   function showNewPassword() {
     const g = gate(`<h1>새 비밀번호</h1><p>앞으로 쓸 비밀번호를 정해 주세요.</p>
       <label>새 비밀번호 (10자 이상, 영문+숫자)<input id="sgP" type="password" autocomplete="new-password"></label>
-      <button id="sgGo">바꾸기</button><div class="msg" id="sgM"></div>`);
-    g.querySelector('#sgGo').onclick = async () => {
-      const { error } = await sb.auth.updateUser({ password: g.querySelector('#sgP').value });
-      const M = g.querySelector('#sgM');
-      if (error) { M.className = 'msg'; M.textContent = koErr(error); return }
+      <button id="sgGo">바꾸기</button>${started ? '<button class="sub" id="sgX">취소</button>' : ''}<div class="msg" id="sgM"></div>`);
+    g.querySelector('#sgX')?.addEventListener('click', closeGate);
+    const go = g.querySelector('#sgGo');
+    go.onclick = async () => {
+      const M = g.querySelector('#sgM'), pw = g.querySelector('#sgP').value; M.className = 'msg'; M.textContent = '';
+      if (!pw) { M.textContent = '새 비밀번호를 적어 주세요.'; return }
+      go.disabled = true;
+      const { error } = await sb.auth.updateUser({ password: pw }).catch(error => ({ error }));
+      if (error) { go.disabled = false; M.textContent = koErr(error); return }
       M.className = 'msg ok'; M.textContent = '바꿨어요.'; setTimeout(() => location.replace(location.pathname), 800);
     };
   }
@@ -174,13 +185,20 @@
     const g = gate(`<h1>연결하지 못했어요</h1><p>${esc(msg)}</p><button id="sgRe">다시 시도</button>`);
     g.querySelector('#sgRe').onclick = () => location.reload();
   }
+  /* 창을 닫을 때 뒤로 가기 기록을 정리하는 이동과 겹치면 화면 이동이 취소되어 '확인하는 중…'에 멈추므로, 그 이동이 끝나면 다시 감 */
+  let leaving = false;
+  function toStart() {
+    const f = () => location.replace(location.pathname);
+    if (!leaving) { leaving = true; addEventListener('popstate', () => setTimeout(f, 0)); setTimeout(f, 8000) }
+    f();
+  }
   async function signOut(keep) { // keep===true: 사람이 누른 로그아웃이 아님(인터넷이 없어 잠금 확인을 못 함) → 못 보낸 입력은 남겨 다시 로그인하면 이어서 저장
     window.daebuBye = true; /* 적던 내용을 다시 저장하지 않게 */
     let kk = '', kv = null; if (keep === true) try { kk = outKey(); kv = sessionStorage.getItem(kk) } catch (e) {}
-    try { await Promise.race([sb.auth.signOut(), new Promise(r => setTimeout(r, 4000))]) } catch (e) {}
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 4000))]) } catch (e) {}
     try { for (const k of Object.keys(localStorage)) if (/^daebu-(auth|mfa-pending)/.test(k)) localStorage.removeItem(k) } catch (e) {} // 끊긴 채 로그아웃해도 이 기기에 로그인이 남지 않게
     try { localStorage.removeItem('daebu-local'); out.clear(); sessionStorage.clear(); if (kv) sessionStorage.setItem(kk, kv) } catch (e) {}
-    location.replace(location.pathname);
+    toStart();
   }
 
   /* ---------- 사용자 목록 ---------- */
@@ -189,6 +207,7 @@
     if (error) throw error;
     members = {}; for (const r of data || []) members[r.user_id] = r;
     myRow = members[session.user.id] || null; MT = !!myRow && 'org_id' in myRow;
+    if (started && (!myRow || !myRow.active)) showStopped(); // 자는 사이 중지됐으면 빈 장부 대신 안내
     if (MT && !org) { const o = await sb.rpc('my_org_info'); org = [].concat(o.data || [])[0] || null }
     return myRow;
   }
@@ -262,11 +281,12 @@
     if (!loadedOnce || !maxTs) return loadAll();
     return syncing ||= (async () => {
       const t0 = Date.now(), m0 = maxTs, still = calm === maxTs, since = new Date(still ? maxTs : maxTs - 120000).toISOString(), cols = new Set(); let top = 0;
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await sb.from('docs').select('col,id,data,updated_at').gte('updated_at', since).order('updated_at').order('col').order('id').range(from, from + 999);
+      for (let from = since; ;) { // 순서 번호가 아니라 시각으로 이어 받음(받는 사이 또 고쳐지면 순서가 밀려 빠지는 것이 생김)
+        const { data, error } = await sb.from('docs').select('col,id,data,updated_at').gte('updated_at', from).order('updated_at').order('col').order('id').limit(1000);
         if (error) throw error;
         for (const r of data) { top = Math.max(top, Date.parse(r.updated_at) || 0); if (applyRow(r)) cols.add(r.col) }
         if (data.length < 1000) break;
+        const nx = data.at(-1).updated_at; if (nx === from) { await loadAll(); return } from = nx;
       }
       seen(top);
       if (maxTs === m0 && t0 - maxLoc > 120000) calm = maxTs; // 2분 넘게 조용했으면 다음부터는 그 뒤에 저장된 것만
@@ -307,7 +327,7 @@
         }
       });
   }
-  function refresh() { syncNew().catch(() => {}); loadMembers().then(() => { renderMembers(); notePending() }).catch(() => {}) }
+  function refresh() { again(); syncNew().catch(() => {}); loadMembers().then(() => { renderMembers(); notePending() }).catch(() => {}) }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
     else if (hiddenAt && Date.now() - hiddenAt > 30000 && loadedOnce) refresh();
@@ -319,7 +339,7 @@
   /* 아직 서버에 못 넣은 입력: 새로고침·끊김에도 남게 이 탭에만 잠깐 보관했다가, 들어가면 지움. 로그아웃하면 지워짐 */
   const out = new Map(), outKey = () => 'daebu-out-' + session.user.id;
   function outSave() { try { out.size && out.size <= 300 ? sessionStorage.setItem(outKey(), JSON.stringify([...out.values()])) : sessionStorage.removeItem(outKey()) } catch (e) {} }
-  addEventListener('beforeunload', e => { if (out.size) { e.preventDefault(); e.returnValue = '' } });
+  addEventListener('beforeunload', e => { if (out.size && !(signedOut && out.size <= 300)) { e.preventDefault(); e.returnValue = '' } });
   function outReplay() {
     let a = []; try { a = JSON.parse(sessionStorage.getItem(outKey()) || '[]') } catch (e) {}
     try { sessionStorage.removeItem(outKey()) } catch (e) {}
@@ -330,9 +350,9 @@
   }
   /* 늦게 다시 보내는 입력: 그 사이 서버 자료가 더 새로 바뀌었으면, 그쪽이 안 건드린 칸만 얹음(같은 칸은 새 것이 남음). 얹을 것이 없으면 null */
   function rebase(x) {
-    const s = cache[x.col]?.[x.id], b = x.base;
-    if (!s || !s.ts || b && b.ts === s.ts || !s.data.updatedAt || s.data.updatedAt < x.data.updatedAt) return x;
-    if (!b || s.data.updatedAt === x.data.updatedAt || s.data.deleted || x.data.deleted) return null;
+    const s = cache[x.col]?.[x.id], b = x.base || { data: x.was || x.data };
+    if (!s || !s.ts || x.base && (b.ts === s.ts || !s.data.updatedAt || s.data.updatedAt < x.data.updatedAt)) return x;
+    if (s.data.updatedAt === x.data.updatedAt || s.data.deleted || x.data.deleted) return null;
     const data = { ...s.data }; let n = 0;
     for (const k of new Set([...Object.keys(x.data), ...Object.keys(b.data)])) if (k !== 'updatedAt' && k !== 'updatedBy' && J(x.data[k]) !== J(b.data[k]) && J(s.data[k]) === J(b.data[k])) { n++; if (x.data[k] === undefined) delete data[k]; else data[k] = x.data[k] }
     if (!n) return null;
@@ -368,7 +388,8 @@
     return new Promise((res, rej) => {
       const k = col + '\u0000' + id, c = cache[col]?.[id];
       if (base === undefined) base = gone.has(k) ? null : out.get(k)?.base || (c?.ts ? { data: c.data, ts: c.ts } : null);
-      out.set(k, { col, id, data, base }); if (out.size <= 300) outSave();
+      const w = out.get(k), was = base ? undefined : w && !w.base && (w.was || w.data) || undefined; // 새 자료를 처음 보낸 내용(답을 못 받았을 뿐 서버에 들어갔을 수 있음)
+      out.set(k, { col, id, data, base, was }); if (out.size <= 300) outSave();
       q.push({ col, id, data, base, res, rej });
       clearTimeout(qT); qT = setTimeout(flushQ, q.length >= 400 ? 0 : 25);
     });
@@ -382,6 +403,7 @@
       if (r.data.length) return { data, ts: r.data[0].updated_at };
       const c = await sb.from('docs').select('data,updated_at').eq('col', x.col).eq('id', x.id);
       if (c.error) throw c.error;
+      if (!c.data.length && !(await loadMembers())?.active) throw { code: '42501', message: 'permission' }; // 중지된 계정: 지워진 것이 아니라 못 보는 것
       if (!c.data.length) return null; // 그 사이 다른 사람이 지운 자료: 되살리지 않음
       if (c.data[0].updated_at === ts) throw { code: '42501', message: 'permission' };
       ts = c.data[0].updated_at; data = mix(x.base.data, x.data, c.data[0].data);
@@ -408,7 +430,7 @@
       if (r.data !== x.data) emit([x.col]);
       if (out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), null);
     };
-    const no = (x, e) => { const m = mapErr(e); if (m.code === 'permission_denied' && out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), m) };
+    const no = (x, e) => { const m = mapErr(e); if (m.code === 'permission_denied' && !signedOut && out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), m) };
     await Promise.all(one.map(async x => { try { ok(x, await saveOne(x)) } catch (e) { no(x, e) } }));
     for (let i = 0; i < many.length; i += 400) {
       const part = many.slice(i, i + 400);
@@ -436,7 +458,7 @@
 
   const db = {
     late,
-    fresh: () => Promise.race([syncNew(), new Promise(r => setTimeout(r, 8000))]).catch(() => {}),
+    fresh: () => (again(), Promise.race([syncNew(), new Promise(r => setTimeout(r, 8000))])).catch(() => {}),
     collection(col) {
       return {
         onSnapshot(cb, err) {
@@ -487,12 +509,14 @@
       }
       return `<li><span class="nm">${esc(m.name || '이름 없음')}${me ? ' (나)' : ''}</span>${tag}<span class="acts">${acts}</span><span class="em">${esc(m.email || '')}</span></li>`;
     };
+    const oh = box.querySelector('#memHistBox'), om = box.querySelector('#memMsg')?.textContent || '';
     box.innerHTML = `${own && wait.length ? `<p class="note" style="color:#c26a00;margin:6px 0 0"><b>승인을 기다리는 사람이 ${wait.length}명 있어요.</b> 아는 사람인지 확인하고 승인하세요.</p>` : ''}
       <ul class="memL">${(own ? list : list.filter(m => m.active)).map(row).join('')}</ul>
       ${own && org?.code ? `<p style="margin:10px 0 0">우리 업체 초대 코드 <b style="font-family:ui-monospace,monospace;letter-spacing:.06em;user-select:all">${esc(org.code)}</b> <button id="memCode">새 코드로 바꾸기</button></p>` : ''}
       ${own ? '<p class="note">직원은 이 장부 주소를 열고 <b>처음 쓰시나요? 가입하기</b>로 가입합니다. 가입하면 여기에 "승인 대기"로 나타나고, 승인해야 장부를 볼 수 있어요. 그만둔 직원은 <b>사용 중지</b>를 누르면 바로 막힙니다.</p>' : ''}
       <div class="bar" style="margin-top:10px">${own ? '<button id="memHist">수정·삭제 기록</button>' + (MT ? '<button id="memLog">접속 기록</button>' + (org?.host ? '<button id="memOrg">이용 업체 관리</button>' : '') : '') : ''}<button id="memPw">내 비밀번호 바꾸기</button><button id="memOut">이 기기에서 로그아웃</button></div><p class="note" id="memMsg"></p><div id="memHistBox"></div>
       <p class="note">로그인할 때 비밀번호와 휴대폰 인증 앱의 6자리 번호를 함께 넣습니다. ${LOCK_MIN}분 동안 쓰지 않으면 화면이 잠기고, 6자리 번호를 넣어야 다시 열립니다.</p>`;
+    box.querySelector('#memMsg').textContent = om; if (oh) box.querySelector('#memHistBox').replaceWith(oh);
     box.querySelector('#memHist')?.addEventListener('click', () => showHistory(box.querySelector('#memHistBox')));
     const hb = box.querySelector('#memHistBox');
     box.querySelector('#memLog')?.addEventListener('click', async () => {
@@ -513,8 +537,8 @@
   function confirmLike(t) { try { return window.confirm(t) } catch (e) { return true } }
   async function memberAct(kind, uid, btn) {
     const m = members[uid]; if (!m) return;
-    const msg = document.getElementById('memMsg');
-    const say = t => { if (msg) msg.textContent = t };
+    const say = t => { const msg = document.getElementById('memMsg'); if (msg) msg.textContent = t };
+    say('');
     let patch = null;
     if (kind === 'ok') patch = { active: true, stopped: false };
     if (kind === 'stop') { if (!confirmLike(`${m.name}님의 사용을 중지할까요? 바로 장부를 볼 수 없게 됩니다.`)) return; patch = { active: false, stopped: true } }
@@ -566,10 +590,19 @@
   const lastSaved = () => { try { return +localStorage.getItem(LS_LAST) || 0 } catch (e) { return 0 } };
   let lastW = 0; function touchLast() { if (Date.now() - lastW < 15000) return; lastW = Date.now(); try { localStorage.setItem(LS_LAST, String(lastAct)) } catch (e) {} }
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (started && !locked) touchLast() }, { capture: true, passive: true });
+  const again = () => { try { sb.auth.lastRefreshFailure = null } catch (e) {} }; // 로그인 연장이 한 번 실패하면 1분 동안 다시 해 보지 않는 것을 풀어 줌
+  const netErr = e => e?.name === 'AuthRetryableFetchError' || e?.status === 429 || e?.status >= 500 || /fetch|network|load failed|시간 초과/i.test(String(e?.message || ''));
+  const leave = () => { if (!started) signOut(true); else if (!out.size || confirmLike(`아직 저장되지 않은 입력 ${out.size}건이 있어요. 지금 로그아웃하면 사라집니다. 그래도 로그아웃할까요?`)) signOut() };
   async function lock() {
-    if (locked) return; locked = true;
+    if (locked) return; locked = true; again();
     try { for (const d of document.querySelectorAll('dialog[open]')) d.close() } catch (e) {}
-    try { const { ok } = await verifiedFactor(); if (!ok) { signOut(); return } await showMfaCode(ok, 'lock') } catch (e) { signOut(true) }
+    gate('<h1>잠겨 있어요</h1><p>확인하는 중…</p>'); // 인터넷이 느려도 장부부터 가림
+    try { const { ok } = await verifiedFactor(); if (!ok) { signOut(true); return } await showMfaCode(ok, 'lock') } catch (e) {
+      if (!netErr(e)) { signOut(true); return }
+      const g = gate(`<h1>잠겨 있어요</h1><p>인터넷에 연결되면 6자리 번호를 넣어 다시 열 수 있어요.</p><button id="sgRe">다시 시도</button><button class="sub" id="sgOut">다른 사람으로 로그인</button>`);
+      const re = () => { removeEventListener('online', re); if (g.querySelector('#sgRe')) { locked = false; lock() } };
+      g.querySelector('#sgRe').onclick = re; addEventListener('online', re); g.querySelector('#sgOut').onclick = leave;
+    }
   }
 
   /* ---------- 변경 기록 (관리자) ---------- */
@@ -659,6 +692,8 @@
       data = { id: r.data.id, totp: { qr_code: r.data.totp.qr_code, secret: r.data.totp.secret, uri: r.data.totp.uri } };
       try { localStorage.setItem(pendKey(), JSON.stringify(data)) } catch (e) {}
     }
+    if (codeFor === data.id && document.querySelector('#sbGate #sgC')) return;
+    codeFor = data.id;
     const g = gate(`<h1>2단계 인증 등록</h1><p>비밀번호가 새어 나가도 내 휴대폰이 없으면 아무도 못 들어오게 합니다. 처음 한 번만 하면 돼요.</p>
       <ol><li>휴대폰에 <b>Google Authenticator</b>(또는 Microsoft Authenticator) 앱을 설치합니다.</li>
       <li>앱에서 <b>+</b> → <b>QR 코드 스캔</b>으로 아래 그림을 찍습니다.<br>이 휴대폰으로 보고 있다면 <b>설정 키 입력</b>을 골라 아래 키를 넣으세요.</li>
@@ -690,19 +725,24 @@
       inFlight = false; afterSignIn();
     });
   }
+  let codeFor = ''; // 지금 번호를 묻고 있는 인증 항목
   async function showMfaCode(factor, why) {
+    if (!why && codeFor === factor.id && document.querySelector('#sbGate #sgC')) return; // 인증 앱에 다녀와도 치던 번호를 지우지 않게
+    codeFor = why ? '' : factor.id;
     const g = gate(`<h1>${why === 'lock' ? '잠겨 있어요' : '인증 번호'}</h1><p>${why === 'lock' ? `<b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${LOCK_MIN}분 동안 쓰지 않아 잠갔어요. ` : ''}휴대폰 인증 앱(Google Authenticator 등)에 나온 <b>대부장부 6자리 번호</b>를 넣어 주세요.</p>
       ${otpBtn()}
       <label>6자리 번호<input id="sgC" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
       <button id="sgGo">${why === 'lock' ? '열기' : '확인'}</button><button class="sub" id="sgOut">${why === 'lock' ? '다른 사람으로 로그인' : '로그아웃'}</button>
       <p style="font-size:13px;margin-top:10px">휴대폰을 잃어버렸다면 관리자에게 "2단계 인증 초기화"를 부탁하세요.</p><div class="msg" id="sgM"></div>`);
-    g.querySelector('#sgOut').onclick = signOut;
+    g.querySelector('#sgOut').onclick = leave;
     let fails = 0;
     codeInput(g, async code => {
       const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-      if (error) { if (++fails >= 5) { signOut(); return } const e = new Error(koErr(error) + ` (${5 - fails}번 더 틀리면 로그아웃)`); throw e }
+      if (error) { if (netErr(error)) { again(); throw new Error(error.status === 429 ? '서버에 너무 자주 물어봤어요. 잠시 뒤에 다시 넣어 주세요.' : '인터넷 연결을 확인하고 다시 넣어 주세요. 서버에 닿지 않았어요.') } if (++fails >= 5) { signOut(true); return } const e = new Error(koErr(error) + ` (${5 - fails}번 더 틀리면 로그아웃)`); throw e }
       const { data: s2 } = await sb.auth.getSession(); if (s2?.session) { session = s2.session; try { sb.realtime.setAuth(session.access_token) } catch (e) {} }
+      if (why === 'pw') { showNewPassword(); return }
       if (why === 'lock') { locked = false; lastAct = Date.now(); touchLast(); closeGate(); refresh(); return }
+      restored = false;
       inFlight = false; afterSignIn();
     });
   }
@@ -734,30 +774,39 @@
       renderMembers(); notePending();
       setInterval(() => { if (!document.hidden) syncNew().catch(() => {}) }, 5 * 60 * 1000);
       if (restored && lastSaved() && Date.now() - lastSaved() > LOCK_MIN * 60000) lock();
-      lastAct = Date.now(); lastW = 0;
-      touchLast();
+      else { lastAct = Date.now(); lastW = 0; touchLast() } // 잠글 때는 시각을 새로 적지 않음(적으면 새로고침 한 번으로 잠금이 풀림)
     } catch (e) {
-      if (/JWT|token|401/i.test(String(e?.message || e?.code))) { await sb.auth.signOut().catch(() => {}); showLogin('login', '다시 로그인해 주세요.'); return }
+      if (/JWT|token|401/i.test(String(e?.message || e?.code))) { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); showLogin('login', '다시 로그인해 주세요.'); return }
       showFatal(koErr(e));
     } finally { inFlight = false }
+  }
+  /* 답이 영영 안 오는 요청은 1분 뒤 끊음: 하나가 멈추면 뒤의 저장이 모두 줄 서서 기다리므로 */
+  function slowFetch(u, o = {}) {
+    if (started && /\/rest\/v1\//.test(String(u?.url || u))) { const a = new Headers(o.headers).get('Authorization'); if (!a || a === 'Bearer ' + CFG.key) return Promise.reject(new TypeError('Failed to fetch (로그인 확인 중)')) } // 로그인 확인이 잠깐 안 될 때 손님 자격으로 보내면 '권한 없음'이 되어 입력을 버리게 됨 → 끊긴 것으로 보고 남겨 둠
+    if (o.signal) return fetch(u, o);
+    const c = new AbortController(); setTimeout(() => c.abort(), 60000);
+    return fetch(u, { ...o, signal: c.signal }).catch(e => { throw c.signal.aborted ? new TypeError('Failed to fetch (시간 초과)') : e });
   }
   async function start() {
     await whenBody();
     if (!CFG.url || !CFG.key) { showSetup(); return }
     if (!window.supabase?.createClient) { showFatal('프로그램 파일 일부를 불러오지 못했어요. 새로고침해 주세요.'); return }
     gate('<h1>대부장부</h1><p>불러오는 중…</p>');
-    sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'daebu-auth' } });
-    let recovering = /type=recovery/.test(location.hash);
+    let recovering = /type=recovery/.test(location.hash); const mailLink = recovering || /error_(code|description)=/.test(location.hash);
+    sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'daebu-auth' }, global: { fetch: slowFetch } });
     sb.auth.onAuthStateChange((ev, s) => {
-      if (ev === 'PASSWORD_RECOVERY') { recovering = true; session = s; showNewPassword(); return }
-      if (ev === 'SIGNED_OUT') { if (started) location.replace(location.pathname); return }
-      if (s) session = s;
+      if (ev === 'PASSWORD_RECOVERY') { recovering = true; session = s; setTimeout(recover, 0); return }
+      if (ev === 'SIGNED_OUT') { signedOut = true; if (window.daebuBye) return; if (started) toStart(); else if (document.querySelector('#sbGate #sgOut')) { recovering = false; showLogin('login', '다시 로그인해 주세요.') } return }
+      if (s) { session = s; signedOut = false }
       if (ev === 'INITIAL_SESSION' && s) restored = true;
       if (ev === 'SIGNED_IN') { restored = false; if (s) noteSkew(s) }
       if ((ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') && s && !recovering) setTimeout(afterSignIn, 0);
     });
-    const { data, error } = await sb.auth.getSession();
-    if (error || !data.session) { if (!recovering) showLogin('login') }
+    const { data, error } = await sb.auth.getSession(), le = mailLink ? (await sb.auth.initialize()).error : null; // le: 메일 링크를 쓰지 못한 까닭
+    if (le?.name === 'AuthRetryableFetchError') { showFatal(koErr(le)); return }
+    if (le) { recovering = false; history.replaceState(null, '', location.pathname) }
+    if (error || !data.session) { if (!recovering) showLogin('login', le ? '메일의 링크가 이미 쓰였거나 시간이 지났어요. 로그인이 안 되면 이메일을 적고 "비밀번호를 잊었어요"를 눌러 새로 받아 주세요.' : '') }
+    else if (le) afterSignIn();
   }
   window.claude = { use: async n => { await ready; return n === 'db' ? db : n === 'user' ? user : null } };
   window.daebuAuth = { log: logAccess, signOut, renderMembers, me: () => user.me() };
