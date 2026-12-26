@@ -515,7 +515,7 @@
       ${own && org?.code ? `<p style="margin:10px 0 0">우리 업체 초대 코드 <b style="font-family:ui-monospace,monospace;letter-spacing:.06em;user-select:all">${esc(org.code)}</b> <button id="memCode">새 코드로 바꾸기</button></p>` : ''}
       ${own ? '<p class="note">직원은 이 장부 주소를 열고 <b>처음 쓰시나요? 가입하기</b>로 가입합니다. 가입하면 여기에 "승인 대기"로 나타나고, 승인해야 장부를 볼 수 있어요. 그만둔 직원은 <b>사용 중지</b>를 누르면 바로 막힙니다.</p>' : ''}
       <div class="bar" style="margin-top:10px">${own ? '<button id="memHist">수정·삭제 기록</button>' + (MT ? '<button id="memLog">접속 기록</button>' + (org?.host ? '<button id="memOrg">이용 업체 관리</button>' : '') : '') : ''}<button id="memPw">내 비밀번호 바꾸기</button><button id="memOut">이 기기에서 로그아웃</button></div><p class="note" id="memMsg"></p><div id="memHistBox"></div>
-      <p class="note">로그인할 때 비밀번호와 휴대폰 인증 앱의 6자리 번호를 함께 넣습니다. ${LOCK_MIN}분 동안 쓰지 않으면 화면이 잠기고, 6자리 번호를 넣어야 다시 열립니다.</p>`;
+      <p class="note">로그인할 때 비밀번호와 휴대폰 인증 앱의 6자리 번호를 함께 넣습니다. ${LOCK_TXT} 동안 쓰지 않으면 화면이 잠기고, 6자리 번호를 넣어야 다시 열립니다.</p>`;
     box.querySelector('#memMsg').textContent = om; if (oh) box.querySelector('#memHistBox').replaceWith(oh);
     box.querySelector('#memHist')?.addEventListener('click', () => showHistory(box.querySelector('#memHistBox')));
     const hb = box.querySelector('#memHistBox');
@@ -580,7 +580,7 @@
   new MutationObserver(() => { const b = document.getElementById('memBox'); if (b && !b.firstChild && myRow) renderMembers() }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ---------- 자리 비움 잠금 ---------- */
-  const LOCK_MIN = Math.max(5, +(CFG.lockMinutes || 30));
+  const LOCK_MIN = Math.max(5, +(CFG.lockMinutes || 60)), LOCK_TXT = LOCK_MIN % 60 ? LOCK_MIN + '분' : LOCK_MIN / 60 + '시간'; // 사장님 요청으로 1시간
   let lastAct = Date.now(), locked = false;
   for (const ev of ['pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { if (!locked) lastAct = Date.now() }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle() });
@@ -729,7 +729,7 @@
   async function showMfaCode(factor, why) {
     if (!why && codeFor === factor.id && document.querySelector('#sbGate #sgC')) return; // 인증 앱에 다녀와도 치던 번호를 지우지 않게
     codeFor = why ? '' : factor.id;
-    const g = gate(`<h1>${why === 'lock' ? '잠겨 있어요' : '인증 번호'}</h1><p>${why === 'lock' ? `<b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${LOCK_MIN}분 동안 쓰지 않아 잠갔어요. ` : ''}휴대폰 인증 앱(Google Authenticator 등)에 나온 <b>대부장부 6자리 번호</b>를 넣어 주세요.</p>
+    const g = gate(`<h1>${why === 'lock' ? '잠겨 있어요' : '인증 번호'}</h1><p>${why === 'lock' ? `<b>${esc(myRow?.name || '')}</b> (${esc(session?.user?.email || '')})<br>${LOCK_TXT} 동안 쓰지 않아 잠갔어요. ` : ''}휴대폰 인증 앱(Google Authenticator 등)에 나온 <b>대부장부 6자리 번호</b>를 넣어 주세요.</p>
       ${otpBtn()}
       <label>6자리 번호<input id="sgC" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
       <button id="sgGo">${why === 'lock' ? '열기' : '확인'}</button><button class="sub" id="sgOut">${why === 'lock' ? '다른 사람으로 로그인' : '로그아웃'}</button>
