@@ -462,7 +462,7 @@ $('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 // 링크가 없거나 불러오지 못하면 아래 기본값으로 계산해요.
 const PRICE_URL='';
 let GOLD_DON=605000;          // 순금 24K 1돈(3.75g) 한국 금 매입시세(원)
-let GOLD_DATE='2026-12-26';   // 금 시세 기준일
+let GOLD_DATE='2026-12-27';   // 금 시세 기준일
 let goldG=GOLD_DON/3.75;
 const GOLD_LTV=0.75;          // 금 예상 대출 비율 (매입시세의 75%)
 const won=n=>lang==='ko'?Math.floor(n).toLocaleString('ko-KR')+'원':'₩'+Math.floor(n).toLocaleString('en-US');
@@ -482,7 +482,7 @@ function gcalc(){
 gcalc();
 
 // gift voucher calculator — 우천상품권 매입가에서 2.2% 공제한 금액만 보여줘요. 시세가 바뀌면 VR의 r(%)만 고치면 돼요.
-let V_DATE='2026-12-26';   // 상품권 시세 기준일 (r:null 인 상품권은 '전화 문의'로 보여요)
+let V_DATE='2026-12-27';   // 상품권 시세 기준일 (r:null 인 상품권은 '전화 문의'로 보여요)
 const V_CUT=0.978;
 let VR=[
  {n:'롯데상품권',e:'Lotte',f:500000,r:96.45,k:'백화점'},
