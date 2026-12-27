@@ -261,12 +261,19 @@ footer{margin-top:136px;border-top:1px solid var(--line)}
 .ft-meta{margin-top:40px;padding-top:32px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:center;gap:8px 30px;font-size:13px;color:var(--ink3);line-height:1.8}
 @media(max-width:820px){footer{margin-top:92px}.ft{padding:56px 24px 132px}}
 
-/* Mobile call bar */
-.callbar{display:none}
+/* Fixed call bar */
+.callbar{display:flex;align-items:center;gap:14px;position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:60;width:min(920px,calc(100% - 48px));padding:14px 18px;background:rgba(20,20,20,.96);border-radius:999px;box-shadow:0 18px 44px rgba(0,0,0,.22);color:#fff}
+.callbar .info{flex:1;min-width:0;padding-left:14px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.callbar .info b{display:block;color:#fff;font-size:15px}
+.callbar a{display:flex;align-items:center;justify-content:center;height:50px;padding:0 24px;border-radius:999px;font-weight:600;font-size:15.5px;white-space:nowrap}
+.callbar .dir{border:1px solid rgba(255,255,255,.35);color:#fff}
+.callbar .tel{background:#fff;color:var(--ink)}
+@media(min-width:821px){.ft{padding-bottom:150px}}
 @media(max-width:820px){
-  .callbar{display:grid;grid-template-columns:1fr 1.55fr;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:60;padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(255,255,255,.97);border-top:1px solid var(--line)}
-  .callbar a{display:flex;align-items:center;justify-content:center;height:54px;border-radius:999px;font-weight:600;font-size:15.5px}
-  .callbar .dir{border:1px solid var(--line);background:#fff}
+  .callbar{display:grid;grid-template-columns:1fr 1.55fr;gap:10px;left:0;right:0;transform:none;width:auto;bottom:0;padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(255,255,255,.97);border-top:1px solid var(--line);border-radius:0;box-shadow:none;color:var(--ink)}
+  .callbar .info{display:none}
+  .callbar a{height:54px;padding:0}
+  .callbar .dir{border:1px solid var(--line);background:#fff;color:var(--ink)}
   .callbar .tel{background:var(--ink);color:#fff}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
@@ -628,8 +635,9 @@ footer{margin-top:136px;border-top:1px solid var(--line)}
 </footer>
 
 <div class="callbar">
+  <div class="info"><b>전주전당포 · 평일 09:30~19:00</b>전주시 덕진구 팔달로 387-1, 2층 우측</div>
   <a class="dir" href="#visit">오시는 길</a>
-  <a class="tel" href="tel:0632555432">전화 상담</a>
+  <a class="tel" href="tel:0632555432">전화 상담 063-255-5432</a>
 </div>
 
 <script>
