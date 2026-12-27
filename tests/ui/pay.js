@@ -25,10 +25,11 @@ for(const[n,d]of Object.entries({아이폰:V['iPhone 13'],안드로이드:V['Pix
  await p.click('[data-cx=a][data-i="5"]');ck(n+' 지우기',await p.locator('[data-ca=n]').count()===5);await p.getByText('되돌리기').last().click();await W(200);ck(n+' 지운 것 되돌리기',await p.locator('[data-ca=n]').count()===6);await p.click('#coGo');await W(900);const s2=await co();ck(n+' 서브 저장·번호 그대로',s2.banks.length===6&&s2.tels.length===6&&s2.payId===s.payId,s2);ck(n+' 설정 요약',/서브 5/.test(await p.innerText('#coSum')));if(SH)await p.locator('#coSum').screenshot({path:`${SH}/sum_${n}.png`});
  // 문자
  const get=()=>p.inputValue('#msgT'),U=(a,t)=>`https://jeonjupawn.co.kr/pay#${s.payId}${a}${t}`,end=(t,a,k,tel)=>{const l=last(t);return l.at(-1)==='계좌&전화 복사하기: '+U(a,k)&&l.at(-2)==='문의전화: '+tel&&t.split('https://').length===2};let t;
+ await p.evaluate(()=>openSmsQueue());await W(900);await p.selectOption('#spDu','long');await W(600);await p.evaluate(()=>dSmsPick.close());await W(700);ck(n+' 이자 안내 형식 서버에 저장',(await co()).dueT==='long');
  for(const id of['1','2','3']){await p.evaluate(i=>openMsg(i),id);await W(350);t=await get();ck(n+' 문자 '+id,end(t,0,0,'063-255-5432')&&t.includes('입금계좌: 전북은행'),t);
   await p.selectOption('#msgAc','농협 301-0000-0002 서브나');await p.selectOption('#msgTl','010-1111-0003');await W(150);t=await get();ck(n+' 서브로 바꾸기 '+id,end(t,2,3,'010-1111-0003')&&t.includes('농협 301-0000-0002')&&!/전북은행|255-5432/.test(t),t);
   for(const g of['en','zh','mn','tl','th','si','uz','vi']){await p.selectOption('#msgLg',g);t=await get();ck(n+g,end(t,2,3,'010-1111-0003')&&t.includes('☎ 010-1111-0003'),t)}await p.selectOption('#msgLg','ko');
-  if(await p.isVisible('#msgTn'))for(const g of['short','acc']){await p.selectOption('#msgTn',g);t=await get();ck(n+g,end(t,2,3,'010-1111-0003'),t)}
+  if(await p.isVisible('#msgTn'))for(const g of['short','acc']){await p.selectOption('#msgTn',g);t=await get();ck(n+g,g==='short'?/\n농협 30100000002 서브나\n문의 01011110003$/.test(t)&&!/https/.test(t):end(t,2,3,'010-1111-0003'),t)}
   if(SH&&id==='1')await p.screenshot({path:`${SH}/msg_${n}.png`});if(!/컴퓨터/.test(n))ck(n+' 문자 앱에 그대로',decodeURIComponent((await p.getAttribute('#msgSms','href')).split('body=')[1])===await get());await p.evaluate(()=>dMsg.close());await W(200)}
  await p.evaluate(()=>openMsg('1'));await W(300);ck(n+' 다음엔 다시 기본',end(await get(),0,0,'063-255-5432'));
  // 문자 창에서 기본을 서브로
