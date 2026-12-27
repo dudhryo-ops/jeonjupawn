@@ -4,7 +4,7 @@ const L=require('./lib'),file=process.argv[2]||__dirname+'/../../daebu/index.htm
  const scan=async where=>{const r=await p.evaluate(()=>{const o=[],c=document.createElement('canvas').getContext('2d'),root=[...document.querySelectorAll('dialog[open]')].filter(d=>d.id!=='dView').at(-1)||(document.querySelector('#dView').open?document.querySelector('#dView'):document.body);
   const tw=(e,t)=>{const s=getComputedStyle(e);c.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;return c.measureText(t).width+(parseFloat(s.letterSpacing)||0)*t.length};
   for(const e of root.querySelectorAll('input,select,textarea,button,b,span,.nm,.sub,.note,td,th,h1,h2,h3,p,a,label')){if(!e.offsetParent||e.closest('.toast,[aria-hidden=true]'))continue;const s=getComputedStyle(e),pd=parseFloat(s.paddingLeft)+parseFloat(s.paddingRight);let t='';
-   if(e.tagName==='INPUT'&&!['checkbox','radio','date','month','time','file'].includes(e.type)){t=e.value||e.placeholder;if(t&&tw(e,t)>e.clientWidth-pd+1)o.push('칸: '+t)}
+   if(e.tagName==='INPUT'&&!['checkbox','radio','date','month','time','file'].includes(e.type)){t=e.value||e.placeholder;if(t&&tw(e,t)>e.offsetWidth-2-pd+1)o.push('칸: '+t)}
    else if(e.tagName==='SELECT'){t=e.options[e.selectedIndex]?.text||'';if(tw(e,t)+18>e.clientWidth-Math.max(0,pd-18)+1)o.push('선택칸: '+t)}
    else if(e.tagName!=='TEXTAREA'&&e.scrollWidth>e.clientWidth+2&&/hidden|clip/.test(s.overflowX)&&e.clientWidth>8&&e.innerText.trim())o.push('글: '+e.innerText.trim().replace(/\s+/g,' ').slice(0,30))}
   return o});for(const x of r)if(!bad.has(x+'@'+where))bad.set(x+'@'+where,w)};

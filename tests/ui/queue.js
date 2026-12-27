@@ -10,5 +10,5 @@ for(const dn of['iPhone 13','Pixel 7','iPhone SE'])for(const how of['돌아옴',
   await W(400)}
  ck(n+' 세 명 모두 한 번씩',new Set(seen).size===3,seen);ck(n+' 다 보내면 닫힘',!await p.evaluate(()=>dMsg.open)&&await p.evaluate(()=>localStorage.getItem('daebu-mq'))===null);ck(n+' 기록 3건',await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('daebu-local')).notes).filter(x=>x.kind==='sms').length)===3);
  // 직접 닫으면 다시 안 뜸
- await p.evaluate(()=>openQueue(['1','2']));await W(400);await p.evaluate(()=>dMsg.close());await W(200);await p.reload();await W(1300);ck(n+' 닫은 것은 안 이어짐',!await p.evaluate(()=>dMsg.open));ck(n+' 오류',!p.errs.length,p.errs);console.log(n,ok,bad);await p.context().close()}
+ await p.evaluate(()=>openQueue(['1','2']));await W(400);await p.evaluate(()=>new Promise(r=>{dMsg.close();setTimeout(()=>{dSmsPick.open&&dSmsPick.close();setTimeout(r,900)},250)}));await W(200);await p.reload();await W(1300);ck(n+' 닫은 것은 안 이어짐',!await p.evaluate(()=>dMsg.open));ck(n+' 오류',!p.errs.length,p.errs);console.log(n,ok,bad);await p.context().close()}
 console.log('확인',ok,'실패',bad);process.exit(bad?1:0)})().catch(e=>{console.log('XX',e.stack.slice(0,700));process.exit(1)});
