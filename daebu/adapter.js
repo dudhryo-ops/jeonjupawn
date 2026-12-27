@@ -339,7 +339,9 @@
   /* 아직 서버에 못 넣은 입력: 새로고침·끊김에도 남게 이 탭에만 잠깐 보관했다가, 들어가면 지움. 로그아웃하면 지워짐 */
   const out = new Map(), outKey = () => 'daebu-out-' + session.user.id;
   function outSave() { try { out.size && out.size <= 300 ? sessionStorage.setItem(outKey(), JSON.stringify([...out.values()])) : sessionStorage.removeItem(outKey()) } catch (e) {} }
-  addEventListener('beforeunload', e => { if (out.size && !(signedOut && out.size <= 300)) { e.preventDefault(); e.returnValue = '' } });
+  /* 문자·전화 앱으로 넘어가는 것은 장부를 떠나는 게 아니므로 '사이트에서 나가시겠습니까'를 묻지 않음(크롬은 sms: 링크도 나가기로 봄). 저장은 뒤에서 계속됨 */
+  let extAt = -1e4; addEventListener('click', e => { if (/^(sms|tel|mailto):/i.test(e.target.closest?.('a[href]')?.getAttribute('href') || '')) extAt = performance.now() }, true);
+  addEventListener('beforeunload', e => { if (performance.now() - extAt < 1500) return; if (out.size && !(signedOut && out.size <= 300)) { e.preventDefault(); e.returnValue = '' } });
   function outReplay() {
     let a = []; try { a = JSON.parse(sessionStorage.getItem(outKey()) || '[]') } catch (e) {}
     try { sessionStorage.removeItem(outKey()) } catch (e) {}
