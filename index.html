@@ -724,7 +724,7 @@ var V_DATE = "2026-12-27";
 var hV2 = null;
 </script>
 <script>
-(function(){var bar=document.querySelector('.callbar'),last=window.scrollY,ticking=false;
+(function(){var bar=document.querySelector('.callbar'),last=window.scrollY,ticking=false;bar.classList.add('show');
 function update(){var y=window.scrollY;if(y<=320||y>last+2)bar.classList.add('show');else if(y<last-2)bar.classList.remove('show');last=y;ticking=false}
 window.addEventListener('scroll',function(){if(!ticking){requestAnimationFrame(update);ticking=true}},{passive:true});
 document.querySelectorAll('a[href="#visit"]').forEach(function(a){a.addEventListener('click',function(){setTimeout(function(){bar.classList.add('show');last=window.scrollY},650)})});
