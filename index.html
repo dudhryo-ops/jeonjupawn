@@ -733,8 +733,8 @@ var V_DATE = "2026-12-27";
 var hV2 = null;
 </script>
 <script>
-(function(){var bar=document.querySelector('.callbar'),last=window.scrollY,ticking=false;bar.classList.add('show');
-function update(){var y=window.scrollY,d=y-last;if(y<=320||d<-1)bar.classList.add('show');else if(d>1)bar.classList.remove('show');last=y;ticking=false}
+(function(){var bar=document.querySelector('.callbar'),last=window.scrollY,ticking=false,idleTimer=null;bar.classList.add('show');
+function update(){var y=window.scrollY,d=y-last;if(y<=320||d<-1)bar.classList.add('show');else if(d>1)bar.classList.remove('show');last=y;ticking=false;clearTimeout(idleTimer);idleTimer=setTimeout(function(){bar.classList.add('show');last=window.scrollY},900)}
 window.addEventListener('scroll',function(){if(!ticking){requestAnimationFrame(update);ticking=true}},{passive:true});
 document.querySelectorAll('a[href="#visit"]').forEach(function(a){a.addEventListener('click',function(){setTimeout(function(){bar.classList.add('show');last=window.scrollY},450)})});
 })();
