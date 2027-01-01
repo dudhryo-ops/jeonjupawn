@@ -266,7 +266,7 @@
       for (let tryN = 0; tryN < 2; tryN++) {
         fresh = {}; n = 0;
         await Promise.all(['settings', 'bundles', 'customers', 'loans', 'payments', 'notes', 'sales', 'deposits'].map(c => run(c)));
-        const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true }); if (error) throw error;
+        const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true }).neq('col', 'photos'); if (error) throw error;
         if (n >= count) break;
       }
       if (!n && loadedOnce && Object.values(cache).some(t => Object.keys(t).length) && !(await alive())) return; // 이용이 멈춰 0건으로 온 것: 받아 둔 장부를 비우지 않음
@@ -287,7 +287,7 @@
     return syncing ||= (async () => {
       const t0 = Date.now(), m0 = maxTs, still = calm === maxTs, since = new Date(still ? maxTs : maxTs - 120000).toISOString(), cols = new Set(); let top = 0;
       for (let from = since; ;) { // 순서 번호가 아니라 시각으로 이어 받음(받는 사이 또 고쳐지면 순서가 밀려 빠지는 것이 생김)
-        const { data, error } = await sb.from('docs').select('col,id,data,updated_at').gte('updated_at', from).order('updated_at').order('col').order('id').limit(1000);
+        const { data, error } = await sb.from('docs').select('col,id,data,updated_at').neq('col', 'photos').gte('updated_at', from).order('updated_at').order('col').order('id').limit(1000);
         if (error) throw error;
         for (const r of data) { top = Math.max(top, Date.parse(r.updated_at) || 0); if (applyRow(r)) cols.add(r.col) }
         if (data.length < 1000) break;
@@ -296,13 +296,14 @@
       seen(top);
       if (maxTs === m0 && t0 - maxLoc > 120000) calm = maxTs; // 2분 넘게 조용했으면 다음부터는 그 뒤에 저장된 것만
       if (cols.size) emit(cols);
-      const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true });
+      const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true }).neq('col', 'photos');
       if (error) throw error;
       if (count !== Object.values(cache).reduce((a, t) => a + Object.keys(t).length, 0)) await loadAll();
     })().finally(() => { syncing = null });
   }
   function onDocEvent(p) {
     const type = p.eventType, row = type === 'DELETE' ? p.old : p.new;
+    if (row?.col === 'photos') return; // 물건 사진은 대출을 열 때만 받음
     if (!row || !row.col) return;
     if (evDuringLoad) evDuringLoad.push({ type, row });
     if (type === 'DELETE' ? applyDel(row) : applyRow(row)) emit([row.col]);
@@ -467,6 +468,15 @@
     late,
     /* 저장하지 못했다고 알리고 되돌린 입력: 나중에 저절로 저장되지 않게 보관함에서도 뺌 */
     forget(col, id) { if (out.delete(kOf(col, id))) { outSave(); emit([col]) } },
+    /* 물건 사진(전당포): 장부를 받을 때 함께 받지 않고, 대출을 열 때 그 대출 것만 */
+    photos: {
+      list: async key => {
+        const { data, error } = await sb.from('docs').select('id,data').eq('col', 'photos').like('id', String(key).replace(/[\\%_]/g, '\\$&') + '.%').order('id').limit(100);
+        if (error) throw error; return data.map(r => r.data);
+      },
+      add: async p => { const { data, error } = await sb.from('docs').insert({ col: 'photos', id: p.id, data: p }).select('id'); if (error || !data.length) throw error || new Error('photo') },
+      del: async id => { const { data, error } = await sb.from('docs').delete().eq('col', 'photos').eq('id', id).select('id'); if (error || !data.length) throw error || new Error('photo') }
+    },
     fresh: () => (again(), Promise.race([syncNew(), new Promise(r => setTimeout(r, 8000))])).catch(() => {}),
     collection(col) {
       return {
@@ -619,7 +629,7 @@
   function descOf(col, d) { d = d || {}; return [d.no, d.name, d.amount != null ? Number(d.amount).toLocaleString('ko-KR') + '원' : '', d.date || d.start || '', d.text ? String(d.text).slice(0, 20) : ''].filter(Boolean).join(' · ') }
   async function showHistory(box) {
     box.innerHTML = '<p class="note">불러오는 중…</p>';
-    const { data, error } = await sb.from('docs_history').select('hid,col,id,op,old_data,at,by_user').order('hid', { ascending: false }).limit(100);
+    const { data, error } = await sb.from('docs_history').select('hid,col,id,op,old_data,at,by_user').neq('col', 'photos').order('hid', { ascending: false }).limit(100);
     if (error) { box.innerHTML = `<p class="note">기록을 불러오지 못했어요. (${esc(error.message)})</p>`; return }
     if (!data.length) { box.innerHTML = '<p class="note">아직 수정·삭제 기록이 없어요.</p>'; return }
     box.innerHTML = '<ul class="memL">' + data.map(h => {
