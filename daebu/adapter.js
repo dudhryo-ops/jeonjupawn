@@ -178,7 +178,8 @@
     g.querySelector('#sgOut').onclick = signOut;
   }
   function showStopped() {
-    const g = gate(`<h1>사용이 중지된 계정이에요</h1><p>관리자에게 문의해 주세요.</p><button id="sgOut">로그아웃</button>`);
+    const co = MT && myRow?.active && org && !org.active;
+    const g = gate(`<h1>${co ? '이용이 멈춘 업체예요' : '사용이 중지된 계정이에요'}</h1><p>${co ? '장부 자료는 그대로 있습니다. 프로그램을 파는 곳에 문의해 주세요.' : '관리자에게 문의해 주세요.'}</p><button id="sgOut">로그아웃</button>`);
     g.querySelector('#sgOut').onclick = signOut;
   }
   function showFatal(msg) {
@@ -208,9 +209,12 @@
     members = {}; for (const r of data || []) members[r.user_id] = r;
     myRow = members[session.user.id] || null; MT = !!myRow && 'org_id' in myRow;
     if (started && (!myRow || !myRow.active)) showStopped(); // 자는 사이 중지됐으면 빈 장부 대신 안내
-    if (MT && !org) { const o = await sb.rpc('my_org_info'); org = [].concat(o.data || [])[0] || null }
+    if (MT) { const o = await sb.rpc('my_org_info'); if (!o.error) org = [].concat(o.data || [])[0] || null; else if (!org) throw o.error }
+    if (started && myRow?.active && MT && org && !org.active) showStopped(); // 쓰는 사이 업체 이용이 멈춤
     return myRow;
   }
+  /* 지금도 장부를 볼 수 있는 계정·업체인지. 아니면 자료가 0건으로 와도 지워진 것이 아님 */
+  async function alive() { const r = await loadMembers(); return !!r?.active && !(MT && org && !org.active) }
 
   /* ---------- 자료 받기 ---------- */
   /* 아직 서버에 가는 중인 내 입력·삭제를 받은 자료 위에 얹어 보임(다른 사람의 저장이 먼저 도착해도 방금 적은 것이 화면에서 사라지지 않게) */
@@ -265,6 +269,7 @@
         const { count, error } = await sb.from('docs').select('id', { count: 'exact', head: true }); if (error) throw error;
         if (n >= count) break;
       }
+      if (!n && loadedOnce && Object.values(cache).some(t => Object.keys(t).length) && !(await alive())) return; // 이용이 멈춰 0건으로 온 것: 받아 둔 장부를 비우지 않음
       const cols = new Set([...Object.keys(cache), ...Object.keys(fresh)]);
       for (const c of Object.keys(cache)) delete cache[c];
       Object.assign(cache, fresh);
@@ -405,7 +410,7 @@
       if (r.data.length) return { data, ts: r.data[0].updated_at };
       const c = await sb.from('docs').select('data,updated_at').eq('col', x.col).eq('id', x.id);
       if (c.error) throw c.error;
-      if (!c.data.length && !(await loadMembers())?.active) throw { code: '42501', message: 'permission' }; // 중지된 계정: 지워진 것이 아니라 못 보는 것
+      if (!c.data.length && !(await alive())) throw { code: '42501', message: 'permission' }; // 중지된 계정: 지워진 것이 아니라 못 보는 것
       if (!c.data.length) return null; // 그 사이 다른 사람이 지운 자료: 되살리지 않음
       if (c.data[0].updated_at === ts) throw { code: '42501', message: 'permission' };
       ts = c.data[0].updated_at; data = mix(x.base.data, x.data, c.data[0].data);
@@ -422,7 +427,7 @@
   async function flushItems(items) {
     const last = new Map(), key = x => x.col + '\u0000' + x.id;
     for (const it of items) { const k = key(it), o = last.get(k); last.set(k, o ? { ...it, base: o.base } : it) }
-    const uniq = [...last.values()], one = uniq.length <= 20 ? uniq.filter(x => x.base) : [], many = uniq.filter(x => !one.includes(x)), done = new Map();
+    const uniq = [...last.values()], one = uniq.filter(x => x.base), many = uniq.filter(x => !one.includes(x)), done = new Map();
     const ok = (x, r) => {
       if (!r) { if (cache[x.col]) delete cache[x.col][x.id]; if (out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), null); emit([x.col]); setTimeout(() => { try { window.daebuToast?.('다른 사람이 이미 지운 자료라 고친 내용은 저장하지 않았습니다. 필요하면 관리자가 수정·삭제 기록에서 되살릴 수 있습니다.') } catch (e) {} }, 600); return }
       const at = Date.parse(r.ts) || 0, t = (cache[x.col] ||= {}), c = t[x.id];
@@ -432,11 +437,11 @@
       if (r.data !== x.data) emit([x.col]);
       if (out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), null);
     };
-    const no = (x, e) => { const m = mapErr(e); if (m.code === 'permission_denied' && !signedOut && out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), m) };
-    await Promise.all(one.map(async x => { try { ok(x, await saveOne(x)) } catch (e) { no(x, e) } }));
+    let ch = null; const no = async (x, e) => { const m = mapErr(e); if (m.code === 'permission_denied' && MT) { try { await (ch ||= loadMembers()) } catch (e) {} if (org && !org.active) m.code = 'unavailable' } /* 업체 이용이 멈춘 동안의 입력은 버리지 않고 보관 */ if (m.code === 'permission_denied' && !signedOut && out.get(key(x))?.data === x.data) out.delete(key(x)); done.set(key(x), m) };
+    for (let i = 0; i < one.length; i += 20) await Promise.all(one.slice(i, i + 20).map(async x => { try { ok(x, await saveOne(x)) } catch (e) { await no(x, e) } })); // 고친 자료는 건수가 많아도 한 건씩 견줘, 그 사이 다른 직원이 고친 것을 덮지 않게
     for (let i = 0; i < many.length; i += 400) {
       const part = many.slice(i, i + 400);
-      try { const r = await saveMany(part); part.forEach((x, j) => ok(x, r[j])) } catch (e) { for (const x of part) no(x, e) }
+      try { const r = await saveMany(part); part.forEach((x, j) => ok(x, r[j])) } catch (e) { for (const x of part) await no(x, e) }
     }
     outSave();
     for (const it of items) { const e = done.get(key(it)); e ? it.rej(e) : it.res() }
@@ -460,6 +465,8 @@
 
   const db = {
     late,
+    /* 저장하지 못했다고 알리고 되돌린 입력: 나중에 저절로 저장되지 않게 보관함에서도 뺌 */
+    forget(col, id) { if (out.delete(kOf(col, id))) { outSave(); emit([col]) } },
     fresh: () => (again(), Promise.race([syncNew(), new Promise(r => setTimeout(r, 8000))])).catch(() => {}),
     collection(col) {
       return {
