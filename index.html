@@ -413,6 +413,15 @@ html:not([lang="ko"]) .callbar a{white-space:normal}
 .priority dt{flex:none}
 .priority dd{min-width:0;text-align:right;overflow-wrap:break-word}
 </style>
+
+<style>
+/* 아래 바가 본문 끝을 가리지 않게 여백 확보 */
+.callbar{will-change:transform,opacity;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .4s ease,visibility 0s linear 0s}
+.callbar.bar-hidden{transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .4s ease,visibility 0s linear .55s}
+html{scroll-padding-bottom:120px}
+body{padding-bottom:calc(108px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(max-width:820px){.ft{padding-bottom:180px}}
+</style>
 </head>
 <body>
 <header>
@@ -931,6 +940,15 @@ html:not([lang="ko"]) .callbar a{white-space:normal}
     });
   }
   window.addEventListener("scroll", onCallbarScroll, { passive: true });
+  /* 스크롤이 멈추면 아래 바를 다시 보여줍니다 */
+  var barIdleTimer = null;
+  window.addEventListener("scroll", function () {
+    if (barIdleTimer) window.clearTimeout(barIdleTimer);
+    barIdleTimer = window.setTimeout(function () {
+      barAccum = 0;
+      setCallbarHidden(false);
+    }, 350);
+  }, { passive: true });
   callbar.addEventListener("focusin", function () { setCallbarHidden(false); });
 
   /* 메뉴·오시는 길을 누르면 목표 위치까지 부드럽게 이동합니다 */
