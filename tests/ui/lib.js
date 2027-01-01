@@ -1,6 +1,6 @@
 const {chromium,webkit,devices}=require('/opt/npm-tools/node_modules/playwright');const http=require('http'),fs=require('fs');
 exports.devices=devices;
-exports.serve=(file,port)=>http.createServer((q,r)=>{const u=q.url.split('?')[0];if(u==='/'){r.setHeader('content-type','text/html;charset=utf-8');r.end(fs.readFileSync(file,'utf8').replace(/<script src="[^"]+"><\/script>/g,'').replace(/<link rel="stylesheet" href="https[^>]+>/,''))}else{r.statusCode=404;r.end()}}).listen(port);
+exports.serve=(file,port)=>http.createServer((q,r)=>{const u=q.url.split('?')[0];if(u==='/'){r.setHeader('content-type','text/html;charset=utf-8');r.end(fs.readFileSync(file,'utf8').replace('<script src="demo.js',()=>'<script>window.DAEBU_CFG={pay:"https://jeonjupawn.co.kr/pay"}</script><script src="demo.js').replace(/<script src="[^"]+"><\/script>/g,'').replace(/<link rel="stylesheet" href="https[^>]+>/,''))}else{r.statusCode=404;r.end()}}).listen(port);
 exports.launch=()=>chromium.launch({executablePath:'/usr/bin/google-chrome',args:process.env.FAST?['--in-process-gpu','--disable-gpu','--renderer-process-limit=1','--disable-extensions']:[]});
 /* 접어 둔 칸(문구·계좌 등)은 시험에서 펼쳐 둠. 처음 모습 시험만 {closed:true} */
 exports.unfold=()=>addEventListener('DOMContentLoaded',()=>document.querySelectorAll('#msgMore,#spMore').forEach(e=>e.open=true));

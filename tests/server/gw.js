@@ -26,7 +26,7 @@ const sv=http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');r.setH
   if(q.method==='PATCH'){const d=JSON.parse(b),k=Object.keys(d);for(const x of k)a.push(typeof d[x]==='object'&&d[x]?JSON.stringify(d[x]):d[x]);const w=where(P,a);const x=await as(cl,c=>c.query(`with z as (update ${T} set ${k.map((n,i)=>`${id(n)}=$${i+1}`)}${w} returning ${sel}) select coalesce(json_agg(z),'[]') j from z`,a));return J(200,x.rows[0].j)}
   if(q.method==='DELETE'){const w=where(P,a);const x=await as(cl,c=>c.query(`delete from ${T}${w} returning ${sel}`,a));return J(200,x.rows)}}
  let f=path.join(ROOT,decodeURIComponent(u.pathname));if(f.endsWith('/'))f+='index.html';if(!f.startsWith(ROOT)||!fs.existsSync(f)){r.statusCode=404;return r.end()}
- r.setHeader('content-type',f.endsWith('js')?'text/javascript':'text/html;charset=utf-8');r.end(path.basename(f)==='config.js'?`window.DAEBU_CFG={url:location.origin,key:'pk_test_aaaaaaaaaaaaaaaaaaaa'}`:fs.readFileSync(f));
+ r.setHeader('content-type',f.endsWith('js')?'text/javascript':'text/html;charset=utf-8');r.end(path.basename(f)==='config.js'?`window.DAEBU_CFG={url:location.origin,key:'pk_test_aaaaaaaaaaaaaaaaaaaa',pay:'https://jeonjupawn.co.kr/pay'}`:fs.readFileSync(f));
  }catch(e){if(process.env.V)console.log('ERR',q.method,q.url,e.message);J(e.code==='42501'?403:e.code==='42883'?404:400,{code:e.code||'X',message:e.message})}});
 const fix=x=>x;
 sv.stat=stat;sv.pool=pool;sv.as=as;
