@@ -619,7 +619,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
     <div class="form">
       <label>원금(원)<input id="cP" type="text" inputmode="decimal" value="10,000,000"></label>
       <label>연 금리(%)<input id="cR" type="number" step="any" inputmode="decimal" value="24"></label>
-      <label>상환방식<select id="cM"><option value="bullet">만기일시</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="daily">일수 · 매일 (원금+이자)</option><option value="weekly">일수 · 매주 (원금+이자)</option><option value="dint">매일 이자 (원금은 만기)</option><option value="wint">매주 이자 (원금은 만기)</option></select></label>
+      <label>상환방식<select id="cM"><option value="bullet">만기일시</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="daily">일수 (매일)</option><option value="weekly">일수 (매주)</option><option value="dint">매일 이자</option><option value="wint">매주 이자</option></select></label>
       <label><span id="cTl">기간(개월)</span><input id="cT" type="number" min="1" inputmode="numeric" value="12"></label>
       <label>대출일<input id="cD" type="date"></label>
     </div>
@@ -791,7 +791,7 @@ html.hid .calG i{filter:blur(6px)}.calS.strip{display:flex;flex-wrap:wrap}.calS.
     <label><span id="loPT">원금(원) *</span><input id="loP" type="text" inputmode="decimal" required></label>
     <label id="loRPw" hidden>엑셀 때 이미 갚은 원금(원)<input id="loRP" type="text" inputmode="decimal" placeholder="0"></label>
     <div class="full" id="loBalW" hidden style="background:var(--soft,#f2f4f6);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.55"><span id="loBal"></span></div>
-    <label>받는 방식<select id="loM"><optgroup label="매달"><option value="free">매달 이자 (원금은 수시)</option><option value="bullet">매달 이자 (원금은 만기)</option><option value="annuity">매달 같은 금액 (원리금균등)</option><option value="equal">원금 똑같이 나눔 (원금균등)</option></optgroup><optgroup label="매주"><option value="wint">매주 이자 (원금은 만기)</option><option value="weekly">일수 · 매주 (원금+이자)</option></optgroup><optgroup label="매일"><option value="dint">매일 이자 (원금은 만기)</option><option value="daily">일수 · 매일 (원금+이자)</option></optgroup></select></label>
+    <label>받는 방식<select id="loM"><optgroup label="매달"><option value="free">매달 이자 (원금은 수시)</option><option value="bullet">매달 이자 (원금은 만기)</option><option value="annuity">원리금균등</option><option value="equal">원금균등</option></optgroup><optgroup label="매주"><option value="wint">매주 이자 (원금은 만기)</option><option value="weekly">일수 · 매주 (원금+이자)</option></optgroup><optgroup label="매일"><option value="dint">매일 이자 (원금은 만기)</option><option value="daily">일수 · 매일 (원금+이자)</option></optgroup></select></label>
     <label id="loTw"><span id="loTl">기간(개월)</span> *<input id="loT" type="number" min="1" inputmode="numeric" max="3650"></label>
     <label><span id="loMIl">한 달 이자(원)</span> *<input id="loMI" type="text" inputmode="decimal" placeholder="받을 금액"></label>
     <label>연 금리(%)<input id="loR" type="number" step="any" min="0" inputmode="decimal" placeholder="이자를 적으면 자동"></label>
