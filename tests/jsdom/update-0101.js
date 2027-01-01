@@ -10,7 +10,7 @@ const run=(async()=>{
   let f=await form(w,{in:[['loP',1e7],['loMI',200000]]});ok(f.$('loR').value==='24','1,000만원에 20만원 → 24%',f.$('loR').value);let L=await save(w);
   ok(L&&L.rate===24&&w.X('loanState')(L).mi===200000,'저장한 월 이자 20만원');ok(Object.values(w.X('S').payments).some(p=>p.loanId===L.id&&p.pre&&p.int===200000),'뗀 첫 달 이자 20만원이 수익에 들어감');
   f=await form(w,{q:1,in:[['loMI',170000],['loP',7e6]]});L=await save(w);ok(L&&w.X('loanState')(L).mi===170000,'이자를 먼저 적고 원금을 나중에 적어도 적은 금액 그대로',L&&L.rate);
-  f=await form(w,{q:1,in:[['loP',1e7]]});f.$('fLoan').requestSubmit();await sleep(30);ok(f.$('dLoan').open&&/이자 금액을/.test(f.$('toast').textContent),'이자를 안 적으면 알려 줌',f.$('toast').textContent);f.t('loMI','0');ok(f.$('loR').value==='0','이자 0이면 금리 0');L=await save(w);ok(L&&L.rate===0,'무이자 저장');
+  f=await form(w,{q:1,in:[['loP',1e7]]});f.$('fLoan').requestSubmit();await sleep(30);ok(f.$('dLoan').open&&/이자 금액이나 금리/.test(f.$('toast').textContent),'이자를 안 적으면 알려 줌',f.$('toast').textContent);f.t('loMI','0');ok(f.$('loR').value==='0','이자 0이면 금리 0');L=await save(w);ok(L&&L.rate===0,'무이자 저장');
   f=await form(w,{q:1,in:[['loP',5e6],['loR',20]]});ok(f.$('loMI').value==='83,333','거꾸로 금리를 적으면 이자가 나옴',f.$('loMI').value);f.$('dLoan').close();
   ok(!w.__errs.length,'예외 없음(등록)',w.__errs[0])}
  // 적은 금액이 1원까지 그대로 다시 나오는지
